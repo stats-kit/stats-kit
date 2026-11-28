@@ -23,3 +23,14 @@ export async function ready(page: Page, url = '/') {
 
 /** No horizontal scrolling of the page. */
 export const noHorizontalScroll = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+/** Size of the round pause button of the live view and the room between its sign and its edge (left, right, top, bottom). */
+export async function pauseButton(page: Page) {
+  return page.locator('sk-statistics .sk-pause').evaluate((b) => {
+    const r = b.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(b);
+    const g = range.getBoundingClientRect();
+    return { width: r.width, height: r.height, room: Math.min(g.left - r.left, r.right - g.right, g.top - r.top, r.bottom - g.bottom) };
+  });
+}
