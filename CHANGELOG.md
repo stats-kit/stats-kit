@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.15
+
+Found by an administration whose server renders with Linux fonts (it had to override the rule below). Backward compatible.
+
+### Fixed
+
+- **Pause button of the live view**: the round "❚❚" / "▶" button was 34 px wide on a computer, and a font that draws "❚❚" wider than usual left only 7 px between the sign and the edge. It is now 40 px (and still grows with its sign when the text is enlarged), with its sign centred and at least 8 px from the edge; on a phone, and now also with a touch screen (coarse pointer), it keeps its 48 px tap target. Only the Angular component draws this button: nothing changes in the Node or .NET servers.
+
+### Tests
+
+- End-to-end: size of the pause button and room around its sign, in both states and with three fonts (including a monospace one) on a computer, and its 48 px tap target on a phone.
+
 ## 0.2.14
 
 Found by a second administration with its own font. Backward compatible.

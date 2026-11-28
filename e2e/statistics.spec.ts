@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { axe, noHorizontalScroll, ready } from './helpers.ts';
+import { axe, noHorizontalScroll, pauseButton, ready } from './helpers.ts';
 
 test.describe('Statistics page', () => {
   test('every section, on fake data', async ({ page }) => {
@@ -91,6 +91,20 @@ test.describe('Statistics page', () => {
     await expect(svg).toHaveAttribute('viewBox', before!);
     await page.locator('sk-world-map path.sk-map__on').first().hover();
     await expect(page.locator('.sk-map__tip')).toContainText('visits');
+  });
+
+  test('pause button of the live view: 40 px round, its sign 8 px from the edge, even with a wide font', async ({ page }) => {
+    await ready(page);
+    for (const font of ['', 'monospace', '"DejaVu Sans", "Noto Sans Symbols 2", sans-serif']) {
+      await page.locator('sk-statistics .sk-pause').evaluate((b, f) => { (b as HTMLElement).style.fontFamily = f; }, font);
+      for (const state of ['pause', 'play']) {
+        const p = await pauseButton(page);
+        expect(p.width, `${state} ${font}`).toBeGreaterThanOrEqual(40);
+        expect(Math.abs(p.width - p.height), `${state} ${font}`).toBeLessThan(1);
+        expect(p.room, `${state} ${font}`).toBeGreaterThanOrEqual(8);
+        await page.locator('sk-statistics .sk-pause').click();
+      }
+    }
   });
 
   test('keyboard: sections and sorting are reachable', async ({ page }) => {
