@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.16
+
+Found by an administration whose layout check reports words squeezed almost letter by letter (it had to override the two rules below). Backward compatible; nothing changes on a page wider than 44 rem with the text at its normal size.
+
+### Fixed
+
+- **Recent visits on a narrow page**: each visit is shown as a block (place and device on the first line, pages and time below) when the page is narrower than 44 rem, instead of when the window is narrower than 700 px. A host with a side menu or enlarged text now gets the blocks too, where the four columns of the table left each word on two or three lines. In a block, the place keeps at least 8 characters (at most 45 % of the width): a long device name ("Mobile · Chrome · Android OS") beside it squeezed "Geneva, Switzerland" to one letter per line at 320 px.
+- **Goal funnel with enlarged text**: the value and its share go under its label when both do not fit on one line, instead of reducing the label to a few letters per line.
+
+### Tests
+
+- The layout check has an eighth rule, the same as in the administrations that embed the components: a word of 4 characters or more broken over several lines in a text area that holds fewer than 6 of its characters per line is reported as squeezed text. A long word or an address broken in a normal area is not. It runs on every page, width, theme and language already checked, and is itself tested on hand-made pages (`e2e/layout-detection.spec.ts`).
+
 ## 0.2.15
 
 Found by an administration whose server renders with Linux fonts (it had to override the rule below). Backward compatible.
