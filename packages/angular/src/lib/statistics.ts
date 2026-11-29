@@ -46,12 +46,13 @@ const today = () => new Date().toISOString().slice(0, 10);
     .sk-legend { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; max-width: 100%; font-size: .76rem; font-weight: var(--k-w-label); color: var(--k-ink2); }
     .sk-legend i { width: clamp(32px, 20vw, 96px); height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--k-map-lo), var(--k-map-hi)); }
     .sk-funnel { display: grid; gap: 1rem; margin: .75rem 0 0; padding: 0; list-style: none; }
-    .sk-funnel li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .75rem; align-items: baseline; font-size: .875rem; }
-    .sk-funnel__label { min-width: 0; font-weight: var(--k-w-label); overflow-wrap: anywhere; }
-    .sk-funnel__val { min-width: 0; text-align: right; overflow-wrap: anywhere; }
+    /* label and value on one line, the value goes under the label when they do not fit (enlarged text) instead of squeezing it */
+    .sk-funnel li { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: baseline; font-size: .875rem; }
+    .sk-funnel__label { flex: 1 1 8em; min-width: 0; font-weight: var(--k-w-label); overflow-wrap: anywhere; }
+    .sk-funnel__val { flex: 0 1 auto; min-width: 0; margin-left: auto; text-align: right; overflow-wrap: anywhere; }
     .sk-funnel__val b { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
     .sk-funnel small { display: block; color: var(--k-muted); font-size: .76rem; font-weight: var(--k-w-row); }
-    .sk-funnel__bar { grid-column: 1 / -1; position: relative; height: 10px; border-radius: 5px; background: var(--k-track); overflow: hidden; }
+    .sk-funnel__bar { flex: 1 0 100%; position: relative; height: 10px; border-radius: 5px; background: var(--k-track); overflow: hidden; }
     .sk-funnel__bar::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--w); border-radius: 5px; background: var(--k-c1); }
     .sk-hint { margin-top: .75rem; font-size: .78rem; color: var(--k-muted); overflow-wrap: anywhere; }
     .sk-sessions { overflow-x: auto; }
@@ -60,9 +61,11 @@ const today = () => new Date().toISOString().slice(0, 10);
     .sk-sessions thead th { font-size: .76rem; color: var(--k-muted); }
     .sk-sessions .sk-num { text-align: right; font-variant-numeric: tabular-nums; }
     .sk-sessions tbody tr:last-child > * { border-bottom: 0; }
-    @media (max-width: 700px) {
+    /* one visit per block when the page is narrow (threshold in rem: also with enlarged text or a host with a side menu); the place
+       keeps at least 8 characters, so that a long device name beside it does not squeeze it */
+    @container sk-stats (max-width: 44rem) {
       .sk-sessions thead { display: none; }
-      .sk-sessions tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: .5rem 0; border-bottom: 1px solid var(--k-line); }
+      .sk-sessions tr { display: grid; grid-template-columns: minmax(min(8em, 45%), 1fr) auto; column-gap: .75rem; padding: .5rem 0; border-bottom: 1px solid var(--k-line); }
       .sk-sessions td { border: 0; padding: .1rem 0; }
       .sk-sessions td[data-label]::before { content: attr(data-label) ' '; color: var(--k-muted); font-size: .76rem; }
       .sk-sessions .sk-num { text-align: left; }

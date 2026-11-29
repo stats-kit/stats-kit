@@ -1,7 +1,7 @@
 /*
  * Automatic layout check of the page as displayed, at the current width (same rules as the administration consoles that embed
  * the components). Only the elements inside `root` (the library's components) are checked, plus the horizontal scrolling of the
- * whole page. Seven checks:
+ * whole page. Eight checks:
  *  1. horizontal scrolling of the page;
  *  2. element (text or control) that leaves the window;
  *  3. element that leaves its closest container with a visible edge (border, background or shadow: card, button, field, badge…);
@@ -10,7 +10,10 @@
  *  5. text cut on a button or a heading (overflow, ellipsis);
  *  6. tap target smaller than 48 × 48 px at phone widths (PHONE and below); a link inside running text is exempt (WCAG 2.5.8), a
  *     checkbox or radio button counts with its label;
- *  7. spacing: neighbouring controls, text and a control, text and the edge of its container (SPACE px, see below).
+ *  7. spacing: neighbouring controls, text and a control, text and the edge of its container (SPACE px, see below);
+ *  8. squeezed text: a word broken over several lines in a text area that holds fewer than LETTERS of its characters per line (a
+ *     grid column or a flexible box reduced to almost nothing by its neighbour). Nothing overlaps or overflows, but the text reads
+ *     almost letter by letter. A long word or an address broken in a normal area is not reported.
  * Layers: a fixed element, an open `<dialog>`, an open `[popover]` or an element with `data-overlay` is drawn on top of the rest on
  * purpose; its elements are only compared with each other.
  */
@@ -25,13 +28,15 @@ export const TAP = 47.5;
 export const SPACE = 8;
 /** Widths below which (inclusive) tap targets are checked. */
 export const PHONE = 760;
+/** Squeezed text: minimum number of characters per line, on average, for a word (4 characters or more) broken over several lines. */
+export const LETTERS = 6;
 
-export type DefectKind = 'scroll' | 'window' | 'container' | 'overlap' | 'cut' | 'tap' | 'spacing';
+export type DefectKind = 'scroll' | 'window' | 'container' | 'overlap' | 'cut' | 'tap' | 'spacing' | 'squeezed';
 export interface Box { x: number; y: number; w: number; h: number }
 export interface Target { sel: string; box: Box }
 export interface Defect { kind: DefectKind; a: Target; b?: Target; detail: string }
 
-interface Options { root: string; phone: boolean; threshold: number; tap: number; space: number }
+interface Options { root: string; phone: boolean; threshold: number; tap: number; space: number; letters: number }
 
 /** Analysis run in the page (self-contained function: it is serialised by Playwright). */
 function analyse(o: Options): Defect[] {
@@ -311,6 +316,41 @@ function analyse(o: Options): Defect[] {
     marginSeen.add(key);
     defects.push({ kind: 'spacing', a: { sel: describe(f.e), box: box(f.r) }, b: { sel: key, box: box(cr) }, detail: `text ${Math.round(short[1] * 10) / 10} px from the edge of its container (${short[2]} at least)` });
   }
+
+  // 8. squeezed text: a word of 4 characters or more broken over several lines, in a text area (content box of the block that
+  //    carries it) that holds fewer than `letters` of its characters per line; 0: not checked
+  if (o.letters > 0) {
+    const rangeW = document.createRange();
+    const squeezedSeen = new Set<Element>();
+    for (const root of roots) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => ((n.nodeValue ?? '').trim().length >= 4 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const e = n.parentElement!;
+        if (squeezedSeen.has(e) || ['SCRIPT', 'STYLE', 'OPTION', 'TEXTAREA'].includes(e.tagName) || !visible(e) || srOnly(e) || e.closest('svg')) continue;
+        const size = parseFloat(st(e).fontSize) || 16;
+        rangeW.selectNodeContents(n);
+        const lines = [...rangeW.getClientRects()].filter((d) => d.width >= 1 && d.height >= 1);
+        // a text on one line, or with no narrow line, cannot be squeezed
+        if (lines.length < 2 || !lines.some((d) => d.width < o.letters * size)) continue;
+        let block: Element = e;
+        while (block.parentElement && st(block).display.startsWith('inline')) block = block.parentElement;
+        const bs = st(block);
+        const area = block.getBoundingClientRect().width - parseFloat(bs.borderLeftWidth) - parseFloat(bs.borderRightWidth) - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight);
+        for (const m of (n.nodeValue ?? '').matchAll(/\S{4,}/g)) {
+          rangeW.setStart(n, m.index);
+          rangeW.setEnd(n, m.index + m[0].length);
+          const pieces = [...rangeW.getClientRects()].filter((d) => d.width >= 1 && d.height >= 1);
+          const rows = new Set(pieces.map((d) => Math.round(d.top))).size;
+          if (rows < 2) continue;
+          const perLine = area / (pieces.reduce((x, d) => x + d.width, 0) / m[0].length);
+          if (perLine >= o.letters) continue;
+          squeezedSeen.add(e);
+          defects.push({ kind: 'squeezed', a: { sel: describe(e), box: box(rect(e.getBoundingClientRect())) }, detail: `the word "${m[0]}" takes ${rows} lines: text area ${Math.round(area)} px wide, ${Math.round(perLine * 10) / 10} characters per line (${o.letters} at least)` });
+          break;
+        }
+      }
+    }
+  }
   return defects;
 }
 
@@ -324,11 +364,11 @@ async function settle(p: Page) {
 }
 
 /** Layout defects of the displayed page at the current width, for the elements inside `root`. */
-export async function checkLayout(p: Page, root = 'main'): Promise<Defect[]> {
+export async function checkLayout(p: Page, root = 'main', letters = LETTERS): Promise<Defect[]> {
   await settle(p);
   await p.evaluate(() => window.scrollTo(0, 0));
   await settle(p);
-  return p.evaluate(analyse, { root, phone: p.viewportSize()!.width <= PHONE, threshold: THRESHOLD, tap: TAP, space: SPACE });
+  return p.evaluate(analyse, { root, phone: p.viewportSize()!.width <= PHONE, threshold: THRESHOLD, tap: TAP, space: SPACE, letters });
 }
 
 /**
