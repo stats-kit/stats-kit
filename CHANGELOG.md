@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.17
+
+Automatic release.
+
+- chore(deps-dev): bump the npm-minor-and-patch group with 3 updates (#12)
+
 ## 0.2.16
 
 Found by an administration whose layout check reports words squeezed almost letter by letter (it had to override the two rules below). Backward compatible; nothing changes on a page wider than 44 rem with the text at its normal size.
