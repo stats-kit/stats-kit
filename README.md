@@ -158,7 +158,7 @@ app.MapStatsKit("/api/admin/audience").RequireAuthorization("admin");
 
 ### Publishing the NuGet package
 
-Pushing a `v*` tag (`npm run release`) runs `.github/workflows/dotnet-release.yml`: tests, `dotnet pack` with the tag's version, the `.nupkg` attached to the GitHub release of the tag, then publication on nuget.org **only if** the repository has the `NUGET_API_KEY` secret (otherwise the run ends with a note and nothing is published). To enable it once, the owner of the repository:
+Releases are automatic: after every green CI of main, `.github/workflows/release.yml` releases what changed in the packages or their dependencies (next patch number, unless the pull request already changed the version). Pushing a `v*` tag (`npm run release`) runs `.github/workflows/dotnet-release.yml`: tests, `dotnet pack` with the tag's version, the `.nupkg` attached to the GitHub release of the tag, then publication on nuget.org **only if** the repository has the `NUGET_API_KEY` secret (otherwise the run ends with a note and nothing is published). To enable it once, the owner of the repository:
 
 1. signs in to [nuget.org](https://www.nuget.org) with his own account (a Microsoft account; the package is published under this account's name);
 2. opens **API Keys → Create**: key name `stats-kit GitHub`, expiration 365 days, scope **Push** (new packages and new versions), glob pattern `StatsKit.*`;
@@ -342,7 +342,7 @@ npm run screenshots  # screenshots of the demo in screenshots/
 npm run report:previews -- <dir> en,fr  # the e-mail report on the fake data: computer and phone, light and dark
 npm run schema       # regenerates the JSON schema from the types
 npm run examples     # regenerates the example responses (packages/contract/examples)
-npm run release      # builds and pushes the v<version> tag with the built packages
+npm run release      # builds and pushes the v<version> tag with the built packages (done by release.yml after every green CI of main)
 npm run dotnet:data  # regenerates the texts and the Intl snapshot of the .NET server
 npm run dotnet:golden # regenerates the contract fixtures of the .NET server (answers of the Node server)
 cd packages/dotnet && dotnet test --project test/StatsKit.Server.Tests   # .NET server: unit and contract tests

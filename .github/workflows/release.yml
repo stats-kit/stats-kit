@@ -1,0 +1,67 @@
+name: Automatic release
+
+# After every green CI of main: when the packages or their dependencies changed since the last version tag, the version is raised
+# (patch, unless the pull request already changed it), then the tag and the GitHub release are published.
+# Runs after CI, never on a pull request; nothing is released if main has moved on meanwhile (its own CI will release it).
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+  actions: write # start the .NET package workflow: a tag pushed with the workflow token does not trigger it
+
+concurrency:
+  group: automatic-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Version, tag, release
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TESTED: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          fetch-tags: true
+      - name: The tested commit is still main
+        id: main
+        run: |
+          if [ "$(git rev-parse HEAD)" = "$TESTED" ]; then echo "current=true" >> "$GITHUB_OUTPUT"; else echo "main has moved on, nothing to do."; fi
+      - uses: actions/setup-node@v7
+        if: steps.main.outputs.current == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Version
+        id: version
+        if: steps.main.outputs.current == 'true'
+        run: node scripts/auto-release.mjs
+      - name: Commit, build, tag
+        if: steps.version.outputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          BUMPED: ${{ steps.version.outputs.bumped }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          npm ci
+          if [ "$BUMPED" = true ]; then
+            git commit -qam "Version $VERSION"
+            git push origin HEAD:main
+          fi
+          npm run release
+      - name: GitHub release and .NET package
+        if: steps.version.outputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: gh workflow run dotnet-release.yml -R "$GITHUB_REPOSITORY" --ref main -f tag="v$VERSION"
