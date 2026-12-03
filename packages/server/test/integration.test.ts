@@ -129,6 +129,64 @@ describe('overview', () => {
     expect(err).toHaveBeenCalled();
     err.mockRestore();
   });
+  it('bot filter: subtracts bot traffic when languages are configured', async () => {
+    const range = resolveRange({ days: 30 }, 'Europe/Paris', NOW);
+    const texts = createTexts('en');
+    // Without bot filter: raw totals
+    const raw = await buildOverview(umamiClient(umamiCfg, fake), range, opts, NOW);
+    expect(raw.botFilter).toBeNull();
+    expect(raw.breakdowns.languages.some((l) => l.key === 'zh-CN')).toBe(true);
+    // With bot filter: zh traffic removed
+    const filtered = await buildOverview(umamiClient(umamiCfg, fake), range, opts, NOW, { botFilter: { enabled: true, languages: ['zh'] }, texts });
+    expect(filtered.botFilter).not.toBeNull();
+    expect(filtered.botFilter!.active).toBe(true);
+    expect(filtered.botFilter!.removed.visits).toBeGreaterThan(0);
+    expect(filtered.botFilter!.removed.pageviews).toBeGreaterThan(0);
+    expect(filtered.botFilter!.criteria.length).toBeGreaterThan(0);
+    // Totals are strictly lower after filtering
+    expect(filtered.totals.pageviews).toBeLessThan(raw.totals.pageviews);
+    expect(filtered.totals.visits).toBeLessThan(raw.totals.visits);
+    // zh-CN is removed from language breakdown
+    expect(filtered.breakdowns.languages.some((l) => l.key === 'zh-CN')).toBe(false);
+    // Previous period also filtered
+    expect(filtered.botFilter!.removedPrevious).not.toBeNull();
+    expect(filtered.botFilter!.removedPrevious!.visits).toBeGreaterThan(0);
+  });
+  it('bot filter: without texts, criteria use raw language codes', async () => {
+    const range = resolveRange({ days: 30 }, 'Europe/Paris', NOW);
+    const o = await buildOverview(umamiClient(umamiCfg, fake), range, opts, NOW, { botFilter: { enabled: true, languages: ['zh'] } });
+    expect(o.botFilter!.active).toBe(true);
+    expect(o.botFilter!.criteria).toEqual(['language: zh-CN']);
+  });
+  it('bot filter: resilient when bot queries fail', async () => {
+    const range = resolveRange({ days: 30 }, 'Europe/Paris', NOW);
+    const texts = createTexts('en');
+    // Fail pageviews (series) and metrics (pages) calls that carry a language query, but allow stats
+    const f = tweak((url) => {
+      const u = new URL(url);
+      const q = u.searchParams.get('query') ?? '';
+      if (q.startsWith('c.language=') && (u.pathname.includes('/pageviews') || u.pathname.includes('/metrics'))) return new Response('', { status: 500 });
+      return null;
+    });
+    const o = await buildOverview(umamiClient(umamiCfg, f), range, opts, NOW, { botFilter: { enabled: true, languages: ['zh'] }, texts });
+    // Filter still works (totals are subtracted), even though series/pages failed gracefully
+    expect(o.botFilter!.active).toBe(true);
+    expect(o.botFilter!.removed.visits).toBeGreaterThan(0);
+  });
+  it('bot filter: empty languages = no-op', async () => {
+    const range = resolveRange({ days: 7 }, 'Europe/Paris', NOW);
+    const raw = await buildOverview(umamiClient(umamiCfg, fake), range, opts, NOW);
+    const noop = await buildOverview(umamiClient(umamiCfg, fake), range, opts, NOW, { botFilter: { enabled: true, languages: [] } });
+    expect(noop.botFilter).toBeNull();
+    expect(noop.totals.pageviews).toBe(raw.totals.pageviews);
+  });
+  it('bot filter: disabled = no-op', async () => {
+    const range = resolveRange({ days: 7 }, 'Europe/Paris', NOW);
+    const raw = await buildOverview(umamiClient(umamiCfg, fake), range, opts, NOW);
+    const disabled = await buildOverview(umamiClient(umamiCfg, fake), range, opts, NOW, { botFilter: { enabled: false, languages: ['zh'] } });
+    expect(disabled.botFilter).toBeNull();
+    expect(disabled.totals.pageviews).toBe(raw.totals.pageviews);
+  });
   it('visits from a tracked source', async () => {
     const v = await sourceVisits(umamiClient(umamiCfg, fake), NOW - 7 * 86_400_000, NOW, 'youtube', { languages: ['en', 'fr', 'de'] });
     expect(v.visits).toBeGreaterThan(0);
@@ -337,6 +395,14 @@ describe('report', () => {
     expect(m.html).toContain('See details in Umami');
     expect(m.text).toContain('Statistics: https://umami.example.test/d');
     expect(m.html).not.toContain('Measured with Umami');
+  });
+  it('report with bot filter: shows removed traffic notice', async () => {
+    const range = resolveRange({ days: 7 }, 'Europe/Paris', NOW);
+    const o = await buildOverview(umamiClient(umamiCfg, fake), range, { timeZone: 'Europe/Paris' }, NOW, { botFilter: { enabled: true, languages: ['zh'] }, texts: createTexts('en') });
+    expect(o.botFilter?.active).toBe(true);
+    const m = buildReport({ overview: o, texts: createTexts('en'), theme: { brand: '#1d3c9c' }, siteName: 'Test', world: null });
+    expect(m.html).toContain('bot traffic');
+    expect(m.text).toContain('bot traffic');
   });
 });
 describe('kit and HTTP routes', () => {

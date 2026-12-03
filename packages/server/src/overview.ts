@@ -298,10 +298,10 @@ export async function buildOverview(umami: UmamiClient | null, range: Range, opt
   const emptySeries2 = { pageviews: [] as Point[], sessions: [] as Point[] };
   const [botPrevTotals, botSer, botSer24, botSerHourly, botPagePts] = await Promise.all([
     needPrev ? queryBotTotals(umami, languageItems, bf.languages, pFrom, pTo).then((r) => r.totals).catch(() => null) : Promise.resolve(null),
-    queryBotSeries(umami, botLangs, from, to, unit, tz).catch(() => emptySeries2),
-    queryBotSeries(umami, botLangs, now - DAY, now, 'hour', tz).catch(() => emptySeries2),
-    unit !== 'hour' ? queryBotSeries(umami, botLangs, from, to, 'hour', tz).catch(() => emptySeries2) : Promise.resolve(null),
-    queryBotPages(umami, botLangs, from, to).catch(() => [] as Point[]),
+    queryBotSeries(umami, botLangs, from, to, unit, tz),
+    queryBotSeries(umami, botLangs, now - DAY, now, 'hour', tz),
+    unit !== 'hour' ? queryBotSeries(umami, botLangs, from, to, 'hour', tz) : Promise.resolve(null),
+    queryBotPages(umami, botLangs, from, to),
   ]);
 
   // 3. Subtract from totals
