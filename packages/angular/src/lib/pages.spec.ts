@@ -295,6 +295,31 @@ describe('Statistics page', () => {
     el.remove();
   });
 
+  it('bot filter banner: shown with botFilter active and visits removed, hidden otherwise', async () => {
+    const removed = { visits: 50, pageviews: 120, visitors: 40, bounces: 10, totaltime: 500 };
+    const botFilter = { active: true, criteria: ['IP 1.2.3.4', 'user-agent: bot'], removed, removedPrevious: null };
+    const { f, http, el } = mount(SkStatistics, { liveMs: 0, refreshMs: 0 });
+    f.detectChanges();
+    http.expectOne(`${API}/overview?days=30`).flush({ ...overview, botFilter });
+    await tick(f);
+    worlds(http);
+    const banner = el.querySelector('.sk-bot-info');
+    expect(banner).not.toBeNull();
+    const t = text(banner as Element);
+    expect(t).toContain('Bot traffic filtered');
+    expect(t).toContain('50');
+    expect(t).toContain('120');
+    expect(t).toContain('IP 1.2.3.4; user-agent: bot');
+
+    // no banner when botFilter is null
+    const { f: f2, http: http2, el: el2 } = mount(SkStatistics, { liveMs: 0, refreshMs: 0 });
+    f2.detectChanges();
+    http2.expectOne(`${API}/overview?days=30`).flush({ ...overview, botFilter: null });
+    await tick(f2);
+    worlds(http2);
+    expect(el2.querySelector('.sk-bot-info')).toBeNull();
+  });
+
   it('server rendering: nothing is loaded', () => {
     const { f, http } = mount(SkStatistics, {}, 'server');
     f.detectChanges();
