@@ -3,9 +3,11 @@ import {
   Cache, SourceError, TokenHolder, alignSeries, encodePng, groupPaths, heatmap, isoSeconds, logicalPath, pageRows, parseCredentials, parseStats, palette,
   reportDue, resolveRange, searchPeriod, signJwt, slotOf, slotOfLabel, slotsBetween, startWeeklyReport, toItems, weekId, weeklyTick, zonedToInstant,
   gscFromEnv, umamiFromEnv, youtubeFromEnv, sourcesFromEnv, umamiConfigured, gscConfigured, youtubeConfigured,
+  resolveBotFilter, isBot,
 } from 'stats-kit/server';
 import { errorMessage, json, qs, settle } from '../src/http.ts';
 import { labelOf, pageGroups, emptyOverview } from '../src/overview.ts';
+import { filterItems, subtractPageItems, subtractSeries, criteriaTexts } from '../src/bot-filter.ts';
 import { tableRows, siteSide } from '../src/youtube.ts';
 import { offsetAt, ymd } from '../src/time.ts';
 import { rgb } from '../src/report/theme.ts';
@@ -299,5 +301,76 @@ describe('scheduling', () => {
     const stop2 = startWeeklyReport({ schedule: s, getLastSent: async () => null, setLastSent: async () => {}, send });
     stop2();
     vi.useRealTimers();
+  });
+});
+
+describe('bot filter', () => {
+  it('resolves defaults and custom config', () => {
+    const d = resolveBotFilter(undefined);
+    expect(d.enabled).toBe(true);
+    expect(d.languages).toEqual(['zh']);
+    expect(resolveBotFilter({ enabled: false }).enabled).toBe(false);
+    expect(resolveBotFilter({ languages: ['zh', 'ru'] }).languages).toEqual(['zh', 'ru']);
+    expect(resolveBotFilter({}).enabled).toBe(true);
+  });
+  it('detects bot languages by prefix', () => {
+    expect(isBot('zh-CN', ['zh'])).toBe(true);
+    expect(isBot('zh-TW', ['zh'])).toBe(true);
+    expect(isBot('zh', ['zh'])).toBe(true);
+    expect(isBot('ZH-CN', ['zh'])).toBe(true); // case insensitive
+    expect(isBot('fr', ['zh'])).toBe(false);
+    expect(isBot('fr-FR', ['zh'])).toBe(false);
+    expect(isBot('en-US', ['zh'])).toBe(false);
+    expect(isBot('', ['zh'])).toBe(false);
+    expect(isBot('ru-RU', ['zh', 'ru'])).toBe(true);
+  });
+  it('filters items by language prefix', () => {
+    const items = [
+      { key: 'zh-CN', label: null, value: 150, previous: null },
+      { key: 'fr', label: null, value: 50, previous: null },
+      { key: 'en-US', label: null, value: 30, previous: null },
+      { key: 'zh-TW', label: null, value: 10, previous: null },
+    ];
+    const filtered = filterItems(items, ['zh']);
+    expect(filtered).toHaveLength(2);
+    expect(filtered.map((i) => i.key)).toEqual(['fr', 'en-US']);
+  });
+  it('subtracts bot page views from page items', () => {
+    const items = [
+      { key: '/contact', label: 'Contact', value: 100, previous: null },
+      { key: '/', label: 'Home', value: 50, previous: null },
+      { key: '/about', label: 'About', value: 20, previous: null },
+    ];
+    const botPages = new Map([
+      ['/contact', 80],
+      ['/', 5],
+      ['/nonexistent', 10],
+    ]);
+    const result = subtractPageItems(items, botPages);
+    expect(result).toHaveLength(3);
+    expect(result.find((i) => i.key === '/contact')?.value).toBe(20);
+    expect(result.find((i) => i.key === '/')?.value).toBe(45);
+    expect(result.find((i) => i.key === '/about')?.value).toBe(20);
+  });
+  it('removes page items that reach zero', () => {
+    const items = [{ key: '/spam', label: null, value: 10, previous: null }];
+    expect(subtractPageItems(items, new Map([['/spam', 10]]))).toHaveLength(0);
+    expect(subtractPageItems(items, new Map([['/spam', 20]]))).toHaveLength(0);
+  });
+  it('subtracts series element by element, floored at zero', () => {
+    expect(subtractSeries([10, 20, 5], [3, 25, 0])).toEqual([7, 0, 5]);
+    expect(subtractSeries([10, 20], [3])).toEqual([7, 20]);
+    expect(subtractSeries([], [1, 2])).toEqual([]);
+  });
+  it('emptyOverview includes botFilter: null', () => {
+    const range = resolveRange({ days: 7 }, 'UTC', NOW);
+    const o = emptyOverview(range, 'not-configured', null, NOW);
+    expect(o.botFilter).toBeNull();
+  });
+  it('a real French visitor from YouTube is never caught', () => {
+    // French browser language is never matched by the zh filter
+    expect(isBot('fr', ['zh'])).toBe(false);
+    expect(isBot('fr-FR', ['zh'])).toBe(false);
+    // UTM-tagged traffic is unaffected: the filter only looks at language, not at referrer/UTM
   });
 });

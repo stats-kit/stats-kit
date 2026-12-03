@@ -37,6 +37,23 @@ public sealed class StatsKitOptions
     public TimeProvider Clock { get; set; } = TimeProvider.System;
     /// <summary>Draws the world map of the report (true by default).</summary>
     public bool WorldMap { get; set; } = true;
+    /// <summary>
+    /// Bot traffic filter: removes automated traffic from every figure. Enabled by default; set <c>Enabled = false</c> to show
+    /// raw Umami data. Default criteria: browser language starting with "zh" (Chinese-language bots). A real French visitor from
+    /// YouTube, Google or a Google Business Profile is never caught.
+    /// </summary>
+    public BotFilterOptions BotFilter { get; set; } = new();
+}
+
+/// <summary>Bot traffic filter settings.</summary>
+public sealed class BotFilterOptions
+{
+    /// <summary>Enable bot filtering (default: true).</summary>
+    public bool Enabled { get; set; } = true;
+    /// <summary>
+    /// Language prefixes considered as bot traffic, case-insensitive. Default: ["zh"] (Chinese-language bots).
+    /// </summary>
+    public List<string> Languages { get; set; } = ["zh"];
 }
 
 /// <summary>Settings of the site pages.</summary>

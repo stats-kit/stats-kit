@@ -218,6 +218,14 @@ export function buildReport(input: ReportInput): ReportMessage {
     text.push(fill(R.intro, vars), '');
   }
 
+  // bot filter notice (if active and traffic was removed)
+  const bf = o.botFilter;
+  if (bf?.active && bf.removed.visits) {
+    const botText = fill((R as Record<string, string>)['botFilterRemoved'] ?? '{n} visits removed (bot traffic)', { n: nf(bf.removed.visits) }) + ` (${bf.criteria.join('; ')})`;
+    rows.push(K.paragraph(muted(botText)));
+    text.push(botText, '');
+  }
+
   // the site's business figures first: what needs doing, then how the business goes
   const biz = input.business;
   if (biz && (biz.kpis.length || biz.status)) {

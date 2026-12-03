@@ -201,6 +201,12 @@ export const ru: Texts = {
     csvValue: 'Значение',
     csvTotals: 'Итоги',
     csvPreviousTotals: 'Итоги предыдущего периода',
+    botFilterTitle: 'Трафик ботов отфильтрован',
+    botFilterRemoved: '{n} посещений удалено',
+    botFilterRemovedViews: '{n} просмотров страниц удалено',
+    botLanguages: 'Язык браузера: {langs}',
+    botFilterOff: 'Фильтр ботов отключён',
+    botFilterNone: 'Трафик ботов не обнаружен',
   },
   search: {
     title: 'Google',
@@ -480,6 +486,7 @@ export const ru: Texts = {
     businessTitle: 'Ваша деятельность',
     businessHint: 'По вашим собственным данным, за тот же период',
     trafficTitle: 'Аудитория сайта',
+    botFilterRemoved: '{n} посещений удалено (трафик ботов)',
   },
   /** Umami device codes. */
   devices: { desktop: 'Компьютер', laptop: 'Ноутбук', mobile: 'Телефон', tablet: 'Планшет', console: 'Консоль', smarttv: 'Телевизор' },

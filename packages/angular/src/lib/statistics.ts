@@ -71,6 +71,8 @@ const today = () => new Date().toISOString().slice(0, 10);
       .sk-sessions .sk-num { text-align: left; }
     }
     @media (max-width: ${PHONE}px), (pointer: coarse) { .sk-pause { width: max(48px, 3.85em); height: max(48px, 3.85em); } }
+    .sk-bot-info { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: baseline; padding: .5rem .75rem; border-radius: var(--k-radius); background: var(--k-warn-soft); color: var(--k-warn); font-size: .82rem; font-weight: var(--k-w-label); }
+    .sk-bot-criteria { font-weight: var(--k-w-row); color: var(--k-ink2); }
     @media print { .sk-geo, .sk-twin { break-inside: avoid; } .sk-funnel__bar, .sk-funnel__bar::after { print-color-adjust: exact; } }
   `],
   template: `
@@ -120,6 +122,13 @@ const today = () => new Date().toISOString().slice(0, 10);
           <div class="sk-status sk-status--warn" role="alert"><div><b>{{ T().stats.notConfiguredTitle }}</b>{{ T().stats.notConfiguredHelp }}</div></div>
         } @else if (d.status === 'error') {
           <div class="sk-status sk-status--warn" role="alert"><div><b>{{ T().stats.errorTitle }}</b>{{ T().stats.errorHelp }}</div><button type="button" class="sk-btn" (click)="run()">{{ T().common.retry }}</button></div>
+        }
+
+        @if (d.botFilter?.active && d.botFilter.removed.visits) {
+          <div class="sk-bot-info" role="status">
+            <span>{{ T().stats.botFilterTitle }}: {{ fill(T().stats.botFilterRemoved, { n: fmt(d.botFilter.removed.visits) }) }}, {{ fill(T().stats.botFilterRemovedViews, { n: fmt(d.botFilter.removed.pageviews) }) }}</span>
+            <span class="sk-bot-criteria">{{ d.botFilter.criteria.join('; ') }}</span>
+          </div>
         }
 
         @if (ok()) {
