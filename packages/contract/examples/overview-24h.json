@@ -1549,5 +1549,6 @@
   }
  },
  "eventSeries": {},
- "dashboardUrl": "https://umami.example.test/websites/site-demo"
+ "dashboardUrl": "https://umami.example.test/websites/site-demo",
+ "botFilter": null
 }

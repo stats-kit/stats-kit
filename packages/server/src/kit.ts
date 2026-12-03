@@ -90,9 +90,8 @@ export interface StatsKitConfig extends Omit<OverviewOptions, 'timeZone' | 'dash
   /** Time to live of the overview cache (2 minutes by default). */
   cacheTtlMs?: number;
   /**
-   * Bot traffic filter: removes automated traffic from every figure. Enabled by default; set `{ enabled: false }` to show raw
-   * Umami data. Default criteria: browser language starting with "zh" (Chinese-language bots). A real French visitor from YouTube,
-   * Google or a Google Business Profile is never caught.
+   * Bot traffic filter: removes automated traffic from every figure. Enabled by default with no language excluded; each site sets
+   * its own criteria (e.g. `{ languages: ['zh'] }` for a French-only site). Set `{ enabled: false }` to show raw Umami data.
    */
   botFilter?: BotFilterConfig;
   /** `fetch` to use (tests, proxy). */

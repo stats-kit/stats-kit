@@ -38,9 +38,8 @@ public sealed class StatsKitOptions
     /// <summary>Draws the world map of the report (true by default).</summary>
     public bool WorldMap { get; set; } = true;
     /// <summary>
-    /// Bot traffic filter: removes automated traffic from every figure. Enabled by default; set <c>Enabled = false</c> to show
-    /// raw Umami data. Default criteria: browser language starting with "zh" (Chinese-language bots). A real French visitor from
-    /// YouTube, Google or a Google Business Profile is never caught.
+    /// Bot traffic filter: removes automated traffic from every figure. Enabled by default with no language excluded; each site
+    /// sets its own criteria (e.g. <c>Languages = ["zh"]</c> for a French-only site). Set <c>Enabled = false</c> to show raw Umami data.
     /// </summary>
     public BotFilterOptions BotFilter { get; set; } = new();
 }
@@ -51,9 +50,9 @@ public sealed class BotFilterOptions
     /// <summary>Enable bot filtering (default: true).</summary>
     public bool Enabled { get; set; } = true;
     /// <summary>
-    /// Language prefixes considered as bot traffic, case-insensitive. Default: ["zh"] (Chinese-language bots).
+    /// Language prefixes considered as bot traffic, case-insensitive. Default: empty (no language excluded; each site sets its own).
     /// </summary>
-    public List<string> Languages { get; set; } = ["zh"];
+    public List<string> Languages { get; set; } = [];
 }
 
 /// <summary>Settings of the site pages.</summary>

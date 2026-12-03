@@ -2,21 +2,21 @@
 
 ## 0.2.18
 
-Bot traffic is now identified and removed from every figure: totals, day-by-day series, 24-hour chart, heatmap, page rankings and language breakdown. The filter is enabled by default on all sites using stats-kit.
+Bot traffic filter: identifies and removes automated traffic from every figure (totals, series, heatmap, page rankings, language breakdown). **No language is excluded by default** — each site configures its own criteria. Example: a French-only site sets `botFilter: { languages: ['zh'] }` to exclude Chinese-language bots.
 
 ### Added
 
-- **Bot traffic filter** (`botFilter` config): detects automated traffic by browser language prefix (default: `zh`, catching Chinese-language botnets observed across ADOMH and other sites — Tencent Cloud IPs, rotating screen sizes, 100 % direct bounce on `/xx/contact` pages in every language). Every total, series and breakdown in the overview is cleaned; the response includes a `botFilter` object showing what was removed and why. Sites can customise the language prefixes or disable the filter entirely (`{ enabled: false }`). A real French visitor from YouTube, Google or a Google Business Profile is never caught: the filter only matches language prefixes, not referrers or UTM tags.
+- **Bot traffic filter** (`botFilter` config): detects automated traffic by browser language prefix. No language is excluded by default (`languages: []`); each site sets its own criteria. For example, a French-only site like ADOMH sets `{ languages: ['zh'] }` to catch Chinese-language botnets (Tencent Cloud IPs, rotating screen sizes, 100 % direct bounce on pages in every site language). Every total, series and breakdown in the overview is cleaned; the response includes a `botFilter` object showing what was removed and why. Sites can disable the filter entirely (`{ enabled: false }`).
 - **Angular component**: an amber info banner appears above the live counter when bot traffic was removed, showing the visit and page-view count with the applied criteria.
 - **Weekly report**: a muted line after the introduction states how many visits were removed and by which criteria.
 - **Contract**: new `BotFilter` type and `botFilter` field on `StatsOverview` (nullable; `null` when the filter is off or no bot traffic was found).
-- **.NET parity**: `BotFilter` record, `BotFilterOptions` class, `StatsOverview` updated. The .NET server currently passes `null` (the Node server does the filtering); golden fixtures regenerated.
+- **.NET parity**: `BotFilter` record, `BotFilterOptions` class, `StatsOverview` updated. The .NET server applies the same post-query bot filter as the Node server; golden fixtures regenerated.
 - **Texts**: bot filter labels in all 11 languages (stats section: `botFilterTitle`, `botFilterRemoved`, `botFilterRemovedViews`, `botLanguages`, `botFilterOff`, `botFilterNone`; report section: `botFilterRemoved`).
-- **Unit tests**: `isBot`, `filterItems`, `subtractPageItems`, `subtractSeries`, default and custom config resolution, French/YouTube visitors never caught.
+- **Unit tests**: `isBot`, `filterItems`, `subtractPageItems`, `subtractSeries`, `queryBotTotals`, `queryBotSeries`, `queryBotPages`, `criteriaTexts`, default and custom config resolution, French/YouTube visitors never caught.
 
 ### How it works
 
-The filter runs post-query: after the standard Umami API calls, it makes a few extra calls filtered to each bot language (`query=c.language=zh-CN`) to get exact bot totals, series and page breakdowns, then subtracts them from the main results. This adds 5–8 API calls per overview when bot traffic is present (none when it is not). The relay (`/stats/api/send`) is not modified: blocking bots at collection requires site-level changes (Caddy rules, Express middleware) and is recommended as a complement.
+The filter runs post-query: after the standard Umami API calls, it makes a few extra calls filtered to each bot language (`query=c.language=zh-CN`) to get exact bot totals, series and page breakdowns, then subtracts them from the main results. This adds 5–8 API calls per overview when bot traffic is present (none when no language is configured). The relay (`/stats/api/send`) is not modified: blocking bots at collection requires site-level changes (Caddy rules, Express middleware) and is recommended as a complement.
 
 ## 0.2.17
 

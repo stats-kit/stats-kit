@@ -13,4 +13,4 @@ export { renderWorldMap, encodePng, loadWorld } from './report/map-png.ts';
 export { palette, type ReportTheme, type DarkColors } from './report/theme.ts';
 export { reportDue, weeklyTick, startWeeklyReport, type WeeklySchedule, type WeeklyRunner } from './report/schedule.ts';
 export { Cache, TokenHolder, SourceError, type Fetch } from './http.ts';
-export { resolveBotFilter, isBot, type BotFilterConfig, type ResolvedBotFilter } from './bot-filter.ts';
+export { resolveBotFilter, isBot, queryBotTotals, queryBotSeries, queryBotPages, type BotFilterConfig, type ResolvedBotFilter } from './bot-filter.ts';

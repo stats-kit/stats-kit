@@ -355,5 +355,6 @@
  "sessions": [],
  "extras": null,
  "eventSeries": null,
- "dashboardUrl": null
+ "dashboardUrl": null,
+ "botFilter": null
 }

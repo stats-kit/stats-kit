@@ -172,10 +172,15 @@ public sealed class UmamiClient
     }
 
     /// <summary>Ranking of a dimension; "path" is retried as "url" (Umami 2) if Umami refuses it.</summary>
-    internal async Task<List<Point>> MetricAsync(string type, double startAt, double endAt, double limit = 10, CancellationToken ct = default)
+    internal async Task<List<Point>> MetricAsync(string type, double startAt, double endAt, double limit = 10, CancellationToken ct = default, IEnumerable<KeyValuePair<string, string>>? extra = null)
     {
         var t = type == "path" ? _pathType : type;
-        List<KeyValuePair<string, string>> P(string ty) => [new("startAt", Js.Str(startAt)), new("endAt", Js.Str(endAt)), new("type", ty), new("limit", Js.Str(limit))];
+        List<KeyValuePair<string, string>> P(string ty)
+        {
+            var p = new List<KeyValuePair<string, string>> { new("startAt", Js.Str(startAt)), new("endAt", Js.Str(endAt)), new("type", ty), new("limit", Js.Str(limit)) };
+            if (extra is not null) p.AddRange(extra);
+            return p;
+        }
         try
         {
             return Points(await GetAsync("metrics", P(t), ct).ConfigureAwait(false));

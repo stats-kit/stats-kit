@@ -3,8 +3,8 @@
  * breakdowns) and reports what was removed. The filter works post-query: it makes a few extra Umami calls filtered to the
  * bot criteria, then subtracts those numbers from the main results.
  *
- * Default criteria (based on observed patterns from Chinese botnets using Tencent Cloud):
- *  - Browser language starting with "zh" (catches zh-CN, zh-TW, zh-HK…)
+ * Default criteria: none — each site configures its own language prefixes.
+ * Example for a French-only site: `{ languages: ['zh'] }` (catches zh-CN, zh-TW, zh-HK…).
  *
  * Sites can customise or disable the filter. A real French visitor from YouTube, Google or a Google Business Profile
  * is never caught because:
@@ -25,7 +25,7 @@ export interface BotFilterConfig {
   enabled?: boolean;
   /**
    * Language prefixes considered as bot traffic. Each string is matched against the start of the browser language
-   * reported by Umami (case-insensitive). Default: `['zh']` (Chinese-language bots).
+   * reported by Umami (case-insensitive). Default: `[]` (no language excluded; each site sets its own criteria).
    */
   languages?: string[];
 }
@@ -36,7 +36,7 @@ export interface ResolvedBotFilter {
   languages: string[];
 }
 
-export const DEFAULT_BOT_LANGUAGES = ['zh'];
+export const DEFAULT_BOT_LANGUAGES: string[] = [];
 
 export function resolveBotFilter(config: BotFilterConfig | undefined | null): ResolvedBotFilter {
   return {
