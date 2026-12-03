@@ -445,7 +445,7 @@ describe('bot filter', () => {
     };
     const umami: UmamiClient = {
       config: { url: '', websiteId: '', apiKey: 'k' },
-      get: async () => ({}),
+      get: async <T>() => ({}) as T,
       metric: async (_type: string, _a: number, _b: number, _limit?: number, extra?: Record<string, string>) =>
         responses[extra?.['query'] ?? ''] ?? [],
       reset: () => {},
@@ -458,7 +458,7 @@ describe('bot filter', () => {
   it('queryBotPages: returns empty when no bot languages', async () => {
     const umami: UmamiClient = {
       config: { url: '', websiteId: '', apiKey: 'k' },
-      get: async () => ({}),
+      get: async <T>() => ({}) as T,
       metric: async () => { throw new Error('should not be called'); },
       reset: () => {},
     };
