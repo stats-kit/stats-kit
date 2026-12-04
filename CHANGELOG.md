@@ -2,6 +2,12 @@
 
 ## 0.2.18
 
+Automatic release.
+
+- Bot traffic filter: configurable per site, .NET parity (#14)
+
+## 0.2.18
+
 Bot traffic filter: identifies and removes automated traffic from every figure (totals, series, heatmap, page rankings, language breakdown). **No language is excluded by default** — each site configures its own criteria. Example: a French-only site sets `botFilter: { languages: ['zh'] }` to exclude Chinese-language bots.
 
 ### Added
