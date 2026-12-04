@@ -59,7 +59,14 @@ public sealed class StatsKitServer
         var range = Time.ResolveRange(q, _options.TimeZone, now);
         var key = q.From is not null ? $"r:{range.From}:{range.To}" : $"d:{Js.Str(range.Days)}";
         var o = await _cache.GetAsync($"overview:{key}", _options.CacheTtl.TotalMilliseconds,
-            () => Overview.BuildAsync(Umami, range, _options, _dashboardUrl, now, _logger, ct, withExtras: false), x => x.Status != "error").ConfigureAwait(false);
+            async () =>
+            {
+                var overview = await Overview.BuildAsync(Umami, range, _options, _dashboardUrl, now, _logger, ct, withExtras: false).ConfigureAwait(false);
+                // bot filter: same post-query subtraction as the Node server
+                if (Umami is not null && overview.Status == "ok")
+                    overview = await BotFilterLogic.ApplyAsync(overview, Umami, _options.BotFilter, Texts, _options.Pages, now, ct).ConfigureAwait(false);
+                return overview;
+            }, x => x.Status != "error").ConfigureAwait(false);
         // the site's own data (its database) is read at every call, never kept with Umami's figures
         return o with { Extras = await Overview.SiteExtrasAsync(_options, range, _logger, ct).ConfigureAwait(false) }; // the period as of now
     }

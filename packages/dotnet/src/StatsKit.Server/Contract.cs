@@ -77,12 +77,15 @@ public sealed record Breakdowns(
 /// <summary>Number of distinct dimensions over the period.</summary>
 public sealed record Counts(double? Countries, double? Events);
 
+/// <summary>Bot traffic identified and removed from the figures.</summary>
+public sealed record BotFilter(bool Active, IReadOnlyList<string> Criteria, Totals Removed, Totals? RemovedPrevious);
+
 /// <summary>Response of <c>GET {base}/overview</c>: everything the Statistics page shows.</summary>
 public sealed record StatsOverview(
     int Version, string Status, string? Error, string GeneratedAt, Range Range, Totals Totals, Totals? Previous, double? Active,
     Series Series, Series Last24h, IReadOnlyList<IReadOnlyList<double>> Heatmap, Breakdowns Breakdowns, IReadOnlyList<PageRow> Pages,
     IReadOnlyList<ItemGroup> Groups, IReadOnlyList<Goal> Goals, Counts Counts, IReadOnlyList<Session> Sessions, Extras? Extras,
-    IReadOnlyDictionary<string, List<double>>? EventSeries, string? DashboardUrl);
+    IReadOnlyDictionary<string, List<double>>? EventSeries, string? DashboardUrl, BotFilter? BotFilter);
 
 /// <summary>Search Console totals: clicks, impressions, click-through rate (0 to 1), average position (0 without impressions).</summary>
 public sealed record SearchTotals(double Clicks, double Impressions, double Ctr, double Position);

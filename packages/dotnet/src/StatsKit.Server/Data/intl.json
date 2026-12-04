@@ -1,5 +1,5 @@
 {
- "generatedWith": "Node 26.13.1, ICU 78.3, CLDR 48.0",
+ "generatedWith": "Node 26.14.0, ICU 78.3, CLDR 48.0",
  "defaults": {
   "en": "en-GB",
   "fr": "fr-FR",

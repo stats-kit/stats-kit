@@ -131,7 +131,7 @@ internal static partial class Overview
         return new StatsOverview(1, status, error, Js.Iso(now), range, Totals.Zero, null, null,
             EmptySeries(Time.SlotsBetween(from, to, range.Unit, range.TimeZone), range.Unit),
             EmptySeries(Time.SlotsBetween(now - Time.Day, now, "hour", range.TimeZone), "hour"),
-            Heatmap([], range.TimeZone), Breakdowns.Empty, [], [], [], new Counts(null, null), [], null, null, null);
+            Heatmap([], range.TimeZone), Breakdowns.Empty, [], [], [], new Counts(null, null), [], null, null, null, null);
     }
 
     /// <summary>Occurrences of each event per slot (Umami <c>events/series</c>), aligned on the slots; zero where the source has nothing.</summary>
@@ -285,6 +285,7 @@ internal static partial class Overview
                 : [],
             await extrasTask.ConfigureAwait(false),
             evSeriesT.Result is JsonArray ev ? EventSeries(slots, ev, unit, tz) : null,
-            dashboardUrl);
+            dashboardUrl,
+            null); // bot filter: applied by the caller (StatsKitServer) after this method returns
     }
 }

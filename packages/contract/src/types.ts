@@ -211,6 +211,21 @@ export interface Counts {
   events: number | null;
 }
 
+/**
+ * Bot traffic identified and removed from the figures. When active, every total, series and breakdown in the overview
+ * has already been cleaned: this object tells the user what was removed and why.
+ */
+export interface BotFilter {
+  /** Whether filtering is active for this response. */
+  active: boolean;
+  /** Human-readable criteria applied (shown to the user). */
+  criteria: string[];
+  /** Traffic identified as bot and subtracted from the figures. */
+  removed: Totals;
+  /** Same totals over the previous period; `null` if unknown. */
+  removedPrevious: Totals | null;
+}
+
 /** Response of `GET {base}/overview`: everything the Statistics page shows. */
 export interface StatsOverview {
   version: ContractVersion;
@@ -245,6 +260,8 @@ export interface StatsOverview {
   eventSeries?: Record<string, number[]> | null;
   /** Address of the source dashboard (Umami), to go further; `null` to hide it. */
   dashboardUrl: string | null;
+  /** Bot traffic removed from every figure; `null` when filtering is off or not configured. */
+  botFilter: BotFilter | null;
 }
 
 /** Response of `GET {base}/live`: active visitors. */

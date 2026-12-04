@@ -164,6 +164,17 @@
             "null"
           ],
           "description": "Address of the source dashboard (Umami), to go further; `null` to hide it."
+        },
+        "botFilter": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BotFilter"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Bot traffic removed from every figure; `null` when filtering is off or not configured."
         }
       },
       "required": [
@@ -185,7 +196,8 @@
         "counts",
         "sessions",
         "extras",
-        "dashboardUrl"
+        "dashboardUrl",
+        "botFilter"
       ],
       "additionalProperties": false,
       "description": "Response of `GET {base}/overview`: everything the Statistics page shows."
@@ -900,6 +912,45 @@
         "actions"
       ],
       "description": "Section of the Statistics page where a table goes."
+    },
+    "BotFilter": {
+      "type": "object",
+      "properties": {
+        "active": {
+          "type": "boolean",
+          "description": "Whether filtering is active for this response."
+        },
+        "criteria": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Human-readable criteria applied (shown to the user)."
+        },
+        "removed": {
+          "$ref": "#/definitions/Totals",
+          "description": "Traffic identified as bot and subtracted from the figures."
+        },
+        "removedPrevious": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Totals"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Same totals over the previous period; `null` if unknown."
+        }
+      },
+      "required": [
+        "active",
+        "criteria",
+        "removed",
+        "removedPrevious"
+      ],
+      "additionalProperties": false,
+      "description": "Bot traffic identified and removed from the figures. When active, every total, series and breakdown in the overview has already been cleaned: this object tells the user what was removed and why."
     },
     "LiveResponse": {
       "type": "object",

@@ -201,6 +201,12 @@ export const ja: Texts = {
     csvValue: '値',
     csvTotals: '合計',
     csvPreviousTotals: '前の期間の合計',
+    botFilterTitle: 'ボットトラフィックをフィルタリング済み',
+    botFilterRemoved: '{n} 件の訪問を除外',
+    botFilterRemovedViews: '{n} 件のページビューを除外',
+    botLanguages: 'ブラウザの言語：{langs}',
+    botFilterOff: 'ボットフィルターは無効です',
+    botFilterNone: 'ボットトラフィックは検出されませんでした',
   },
   search: {
     title: 'Google',
@@ -480,6 +486,7 @@ export const ja: Texts = {
     businessTitle: 'ビジネスの状況',
     businessHint: '自社のデータより、同じ期間',
     trafficTitle: 'サイトの訪問者',
+    botFilterRemoved: '{n} 件の訪問を除外（ボットトラフィック）',
   },
   /** Umami device codes. */
   devices: { desktop: 'パソコン', laptop: 'ノートパソコン', mobile: 'スマートフォン', tablet: 'タブレット', console: 'ゲーム機', smarttv: 'テレビ' } as Record<string, string>,

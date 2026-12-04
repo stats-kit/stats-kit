@@ -65,7 +65,7 @@ const DIMENSIONS: Record<string, [string, number][]> = {
   region: [['FR-ARA', 0.18], ['FR-IDF', 0.16], ['FR-PAC', 0.1], ['CH-GE', 0.05], ['BE-BRU', 0.04], ['CA-QC', 0.05], ['FR-OCC', 0.04]],
   city: [['Lyon', 0.11], ['Paris', 0.1], ['Grenoble', 0.06], ['Geneva', 0.05], ['Brussels', 0.04], ['Montreal', 0.04], ['Marseille', 0.035], ['Annecy', 0.03], ['Lausanne', 0.025], ['Toulouse', 0.02], ['Nantes', 0.015], ['Liege', 0.01]],
   // browser languages arrive with or without a region, as Umami records them
-  language: [['fr-FR', 0.5], ['fr', 0.13], ['en-US', 0.09], ['fr-CH', 0.08], ['en-GB', 0.06], ['de-DE', 0.04], ['de-CH', 0.02], ['es', 0.025], ['it', 0.02], ['ja', 0.005]],
+  language: [['fr-FR', 0.5], ['fr', 0.13], ['en-US', 0.09], ['fr-CH', 0.08], ['en-GB', 0.06], ['de-DE', 0.04], ['zh-CN', 0.03], ['de-CH', 0.02], ['es', 0.025], ['it', 0.02], ['ja', 0.005]],
   device: [['mobile', 0.52], ['desktop', 0.3], ['laptop', 0.12], ['tablet', 0.06]],
   browser: [['chrome', 0.46], ['ios', 0.21], ['safari', 0.1], ['firefox', 0.08], ['edge-chromium', 0.07], ['samsung', 0.04], ['android', 0.02]],
   os: [['Android OS', 0.31], ['iOS', 0.27], ['Windows 10', 0.24], ['Mac OS', 0.13], ['Linux', 0.04]],
@@ -96,7 +96,10 @@ function umami(url: URL, init: RequestInit | undefined, now: number): Response {
   if (!m || m[1] !== FAKE.websiteId) return json({ error: 'not found' }, 404);
   const p = url.searchParams;
   const from = Number(p.get('startAt') ?? now - DAY), to = Number(p.get('endAt') ?? now);
-  const tagged = p.get('query')?.includes('utm_source') ? 0.03 : p.get('referrer') ? 0.045 : 1;
+  const qp = p.get('query') ?? '';
+  const langMatch = /^c\.language=(.+)$/.exec(qp);
+  const langScale = langMatch ? (DIMENSIONS['language'].find(([x]) => x === langMatch[1])?.[1] ?? 0) as number : 1;
+  const tagged = langMatch ? langScale : qp.includes('utm_source') ? 0.03 : p.get('referrer') ? 0.045 : 1;
   const t = totals(from, to, tagged);
   switch (m[2]) {
     case 'stats': return json(t);
@@ -106,7 +109,7 @@ function umami(url: URL, init: RequestInit | undefined, now: number): Response {
       const pv = new Map<string, number>();
       for (let h = Math.floor(from / HOUR) * HOUR; h < to; h += HOUR) pv.set(wall(h, unit), (pv.get(wall(h, unit)) ?? 0) + hourViews(h));
       const list = [...pv].filter(([, y]) => y > 0);
-      return json({ pageviews: list.map(([x, y]) => ({ x, y })), sessions: list.map(([x, y]) => ({ x, y: Math.round(y * 0.43) })) });
+      return json({ pageviews: list.map(([x, y]) => ({ x, y: Math.round(y * tagged) })), sessions: list.map(([x, y]) => ({ x, y: Math.round(y * 0.43 * tagged) })) });
     }
     case 'metrics': {
       const type = p.get('type') ?? '';

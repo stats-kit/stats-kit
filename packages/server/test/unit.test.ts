@@ -3,9 +3,12 @@ import {
   Cache, SourceError, TokenHolder, alignSeries, encodePng, groupPaths, heatmap, isoSeconds, logicalPath, pageRows, parseCredentials, parseStats, palette,
   reportDue, resolveRange, searchPeriod, signJwt, slotOf, slotOfLabel, slotsBetween, startWeeklyReport, toItems, weekId, weeklyTick, zonedToInstant,
   gscFromEnv, umamiFromEnv, youtubeFromEnv, sourcesFromEnv, umamiConfigured, gscConfigured, youtubeConfigured,
+  resolveBotFilter, isBot, queryBotTotals, queryBotSeries, queryBotPages,
 } from 'stats-kit/server';
+import type { UmamiClient } from 'stats-kit/server';
 import { errorMessage, json, qs, settle } from '../src/http.ts';
 import { labelOf, pageGroups, emptyOverview } from '../src/overview.ts';
+import { filterItems, subtractPageItems, subtractSeries, criteriaTexts } from '../src/bot-filter.ts';
 import { tableRows, siteSide } from '../src/youtube.ts';
 import { offsetAt, ymd } from '../src/time.ts';
 import { rgb } from '../src/report/theme.ts';
@@ -299,5 +302,171 @@ describe('scheduling', () => {
     const stop2 = startWeeklyReport({ schedule: s, getLastSent: async () => null, setLastSent: async () => {}, send });
     stop2();
     vi.useRealTimers();
+  });
+});
+
+describe('bot filter', () => {
+  it('resolves defaults and custom config', () => {
+    const d = resolveBotFilter(undefined);
+    expect(d.enabled).toBe(true);
+    expect(d.languages).toEqual([]);
+    expect(resolveBotFilter({ enabled: false }).enabled).toBe(false);
+    expect(resolveBotFilter({ languages: ['zh', 'ru'] }).languages).toEqual(['zh', 'ru']);
+    expect(resolveBotFilter({}).enabled).toBe(true);
+  });
+  it('detects bot languages by prefix', () => {
+    expect(isBot('zh-CN', ['zh'])).toBe(true);
+    expect(isBot('zh-TW', ['zh'])).toBe(true);
+    expect(isBot('zh', ['zh'])).toBe(true);
+    expect(isBot('ZH-CN', ['zh'])).toBe(true); // case insensitive
+    expect(isBot('fr', ['zh'])).toBe(false);
+    expect(isBot('fr-FR', ['zh'])).toBe(false);
+    expect(isBot('en-US', ['zh'])).toBe(false);
+    expect(isBot('', ['zh'])).toBe(false);
+    expect(isBot('ru-RU', ['zh', 'ru'])).toBe(true);
+  });
+  it('filters items by language prefix', () => {
+    const items = [
+      { key: 'zh-CN', label: null, value: 150, previous: null },
+      { key: 'fr', label: null, value: 50, previous: null },
+      { key: 'en-US', label: null, value: 30, previous: null },
+      { key: 'zh-TW', label: null, value: 10, previous: null },
+    ];
+    const filtered = filterItems(items, ['zh']);
+    expect(filtered).toHaveLength(2);
+    expect(filtered.map((i) => i.key)).toEqual(['fr', 'en-US']);
+  });
+  it('subtracts bot page views from page items', () => {
+    const items = [
+      { key: '/contact', label: 'Contact', value: 100, previous: null },
+      { key: '/', label: 'Home', value: 50, previous: null },
+      { key: '/about', label: 'About', value: 20, previous: null },
+    ];
+    const botPages = new Map([
+      ['/contact', 80],
+      ['/', 5],
+      ['/nonexistent', 10],
+    ]);
+    const result = subtractPageItems(items, botPages);
+    expect(result).toHaveLength(3);
+    expect(result.find((i) => i.key === '/contact')?.value).toBe(20);
+    expect(result.find((i) => i.key === '/')?.value).toBe(45);
+    expect(result.find((i) => i.key === '/about')?.value).toBe(20);
+  });
+  it('removes page items that reach zero', () => {
+    const items = [{ key: '/spam', label: null, value: 10, previous: null }];
+    expect(subtractPageItems(items, new Map([['/spam', 10]]))).toHaveLength(0);
+    expect(subtractPageItems(items, new Map([['/spam', 20]]))).toHaveLength(0);
+  });
+  it('subtracts series element by element, floored at zero', () => {
+    expect(subtractSeries([10, 20, 5], [3, 25, 0])).toEqual([7, 0, 5]);
+    expect(subtractSeries([10, 20], [3])).toEqual([7, 20]);
+    expect(subtractSeries([], [1, 2])).toEqual([]);
+  });
+  it('emptyOverview includes botFilter: null', () => {
+    const range = resolveRange({ days: 7 }, 'UTC', NOW);
+    const o = emptyOverview(range, 'not-configured', null, NOW);
+    expect(o.botFilter).toBeNull();
+  });
+  it('a real French visitor from YouTube is never caught', () => {
+    // French browser language is never matched by the zh filter
+    expect(isBot('fr', ['zh'])).toBe(false);
+    expect(isBot('fr-FR', ['zh'])).toBe(false);
+    // UTM-tagged traffic is unaffected: the filter only looks at language, not at referrer/UTM
+  });
+  it('empty languages: filter is a no-op', () => {
+    const d = resolveBotFilter(undefined);
+    expect(d.languages).toEqual([]);
+    // isBot returns false for every language when prefixes are empty
+    expect(isBot('zh-CN', [])).toBe(false);
+    expect(isBot('fr', [])).toBe(false);
+    expect(isBot('', [])).toBe(false);
+  });
+  it('queryBotTotals: sums stats for each bot language found in the breakdown', async () => {
+    const responses: Record<string, Record<string, unknown>> = {
+      'c.language=zh-CN': { pageviews: 50, visitors: 40, visits: 45, bounces: 44, totaltime: 10 },
+      'c.language=zh-TW': { pageviews: 10, visitors: 8, visits: 9, bounces: 8, totaltime: 2 },
+    };
+    const umami: UmamiClient = {
+      config: { url: '', websiteId: '', apiKey: 'k' },
+      get: async <T>(_path: string, params?: Record<string, string | number | undefined>) => responses[params?.['query'] as string] as T,
+      metric: async () => [],
+      reset: () => {},
+    };
+    const languages = [
+      { key: 'zh-CN', label: null, value: 150, previous: null },
+      { key: 'fr', label: null, value: 50, previous: null },
+      { key: 'zh-TW', label: null, value: 10, previous: null },
+    ];
+    const { totals, langs } = await queryBotTotals(umami, languages, ['zh'], 0, NOW);
+    expect(langs).toEqual(['zh-CN', 'zh-TW']);
+    expect(totals.pageviews).toBe(60);
+    expect(totals.visits).toBe(54);
+    expect(totals.visitors).toBe(48);
+  });
+  it('queryBotTotals: returns zero when no bot language is present', async () => {
+    const umami: UmamiClient = {
+      config: { url: '', websiteId: '', apiKey: 'k' },
+      get: async () => { throw new Error('should not be called'); },
+      metric: async () => [],
+      reset: () => {},
+    };
+    const languages = [{ key: 'fr', label: null, value: 50, previous: null }];
+    const { totals, langs } = await queryBotTotals(umami, languages, ['zh'], 0, NOW);
+    expect(langs).toEqual([]);
+    expect(totals.visits).toBe(0);
+  });
+  it('queryBotSeries: merges pageviews and sessions from multiple bot languages', async () => {
+    const umami: UmamiClient = {
+      config: { url: '', websiteId: '', apiKey: 'k' },
+      get: async <T>() => ({ pageviews: [{ x: '2026-11-15', y: 3 }, { x: '2026-11-16', y: 5 }], sessions: [{ x: '2026-11-15', y: 2 }] }) as T,
+      metric: async () => [],
+      reset: () => {},
+    };
+    const result = await queryBotSeries(umami, ['zh-CN'], 0, NOW, 'day', 'UTC');
+    expect(result.pageviews).toEqual([{ x: '2026-11-15', y: 3 }, { x: '2026-11-16', y: 5 }]);
+    expect(result.sessions).toEqual([{ x: '2026-11-15', y: 2 }]);
+  });
+  it('queryBotSeries: returns empty arrays when no bot languages', async () => {
+    const umami: UmamiClient = {
+      config: { url: '', websiteId: '', apiKey: 'k' },
+      get: async () => { throw new Error('should not be called'); },
+      metric: async () => [],
+      reset: () => {},
+    };
+    const result = await queryBotSeries(umami, [], 0, NOW, 'day', 'UTC');
+    expect(result.pageviews).toEqual([]);
+    expect(result.sessions).toEqual([]);
+  });
+  it('queryBotPages: sums page views across bot languages', async () => {
+    const responses: Record<string, { x: string; y: number }[]> = {
+      'c.language=zh-CN': [{ x: '/fr/contact', y: 30 }, { x: '/en/contact', y: 10 }],
+      'c.language=zh-TW': [{ x: '/fr/contact', y: 5 }],
+    };
+    const umami: UmamiClient = {
+      config: { url: '', websiteId: '', apiKey: 'k' },
+      get: async <T>() => ({}) as T,
+      metric: async (_type: string, _a: number, _b: number, _limit?: number, extra?: Record<string, string>) =>
+        responses[extra?.['query'] ?? ''] ?? [],
+      reset: () => {},
+    };
+    const result = await queryBotPages(umami, ['zh-CN', 'zh-TW'], 0, NOW);
+    const contact = result.find((p) => p.x === '/fr/contact');
+    expect(contact?.y).toBe(35);
+    expect(result.find((p) => p.x === '/en/contact')?.y).toBe(10);
+  });
+  it('queryBotPages: returns empty when no bot languages', async () => {
+    const umami: UmamiClient = {
+      config: { url: '', websiteId: '', apiKey: 'k' },
+      get: async <T>() => ({}) as T,
+      metric: async () => { throw new Error('should not be called'); },
+      reset: () => {},
+    };
+    expect(await queryBotPages(umami, [], 0, NOW)).toEqual([]);
+  });
+  it('criteriaTexts: formats language list', () => {
+    const texts = { stats: { botLanguages: 'Browser language: {langs}' } } as any;
+    expect(criteriaTexts(['zh-CN', 'zh-TW'], texts)).toEqual(['Browser language: zh-CN, zh-TW']);
+    expect(criteriaTexts([], texts)).toEqual([]);
   });
 });

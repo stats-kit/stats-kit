@@ -14,6 +14,7 @@ import type { ReportTheme } from './report/theme.ts';
 import { resolveRange, type RangeQuery } from './time.ts';
 import { umamiClient, umamiConfigured, type UmamiClient, type UmamiConfig } from './umami.ts';
 import { emptyYoutube, youtubeClient, youtubeConfigured, type SiteCounter, type YoutubeClient, type YoutubeConfig } from './youtube.ts';
+import { resolveBotFilter, type BotFilterConfig } from './bot-filter.ts';
 
 export interface ReportConfig {
   /** Colours and logo (default: neutral blue). */
@@ -88,6 +89,11 @@ export interface StatsKitConfig extends Omit<OverviewOptions, 'timeZone' | 'dash
   report?: ReportConfig;
   /** Time to live of the overview cache (2 minutes by default). */
   cacheTtlMs?: number;
+  /**
+   * Bot traffic filter: removes automated traffic from every figure. Enabled by default with no language excluded; each site sets
+   * its own criteria (e.g. `{ languages: ['zh'] }` for a French-only site). Set `{ enabled: false }` to show raw Umami data.
+   */
+  botFilter?: BotFilterConfig;
   /** `fetch` to use (tests, proxy). */
   fetch?: Fetch;
   /** Clock (tests). */
@@ -154,6 +160,7 @@ export function createStatsKit(config: StatsKitConfig): StatsKit {
   const yt: YoutubeClient | null = youtubeConfigured(config.youtube) ? youtubeClient(config.youtube, fetchFn) : null;
   const cache = new Cache(now);
   const ttl = config.cacheTtlMs ?? 120_000;
+  const resolvedBotFilter = resolveBotFilter(config.botFilter);
   const dashboardUrl = umami && config.umami?.dashboardUrl !== false
     ? (config.umami?.dashboardUrl || `${config.umami!.url.replace(/\/+$/, '')}/websites/${config.umami!.websiteId}`)
     : null;
@@ -175,7 +182,7 @@ export function createStatsKit(config: StatsKitConfig): StatsKit {
     const range = resolveRange(q, tz, now());
     const key = typeof q.from === 'string' ? `r:${range.from}:${range.to}` : `d:${range.days}`;
     // an answer in error (Umami unreachable, refused sign-in…) is not kept: the next call asks Umami again
-    const o = await cache.get(`overview:${key}`, ttl, () => buildOverview(umami, range, { ...config, extras: undefined, timeZone: tz, dashboardUrl }, now()), (x) => x.status !== 'error');
+    const o = await cache.get(`overview:${key}`, ttl, () => buildOverview(umami, range, { ...config, extras: undefined, timeZone: tz, dashboardUrl }, now(), { botFilter: resolvedBotFilter, texts }), (x) => x.status !== 'error');
     // the site's own data (its database: requests received, to handle…) is read at every call, never kept with Umami's figures
     return { ...o, extras: await siteExtras({ ...config, timeZone: tz }, range) }; // the period as of now, not as of the cached answer
   };

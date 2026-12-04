@@ -2,10 +2,12 @@
  * Traffic overview (`StatsOverview` response): queries Umami in parallel, groups pages, aligns series on continuous slots,
  * compares with the previous period and adds the site's own data.
  */
-import type { Breakdowns, Extras, Goal, Item, ItemGroup, PageRow, Range, Series, Session, StatsOverview, Totals, Unit } from 'stats-kit/contract';
+import type { BotFilter, Breakdowns, Extras, Goal, Item, ItemGroup, PageRow, Range, Series, Session, StatsOverview, Totals, Unit } from 'stats-kit/contract';
+import type { Texts } from 'stats-kit/contract';
 import { errorMessage, settle } from './http.ts';
 import { parseStats, type Expanded, type Point, type UmamiClient, type UmamiSession } from './umami.ts';
 import { DAY, slotOfLabel, slotsBetween } from './time.ts';
+import { criteriaTexts, filterItems, INACTIVE_FILTER, isBot, queryBotPages, queryBotSeries, queryBotTotals, subTotals, subtractPageItems, subtractSeries, type ResolvedBotFilter } from './bot-filter.ts';
 
 /** Labels given by the site: table, or function (`null` = no label, the key is shown). */
 export type Labels = Record<string, string> | ((key: string) => string | null | undefined);
@@ -38,6 +40,12 @@ export interface OverviewOptions {
   dashboardUrl?: string | null;
   /** Number of rows kept per ranking (30 by default). */
   limit?: number;
+}
+
+/** Extra options for bot filtering, passed alongside the main options. */
+export interface BotOverviewOptions {
+  botFilter?: ResolvedBotFilter;
+  texts?: Texts;
 }
 
 const ZERO: Totals = { pageviews: 0, visitors: 0, visits: 0, bounces: 0, totaltime: 0 };
@@ -161,7 +169,7 @@ export function emptyOverview(range: Range, status: 'not-configured' | 'error', 
     series: emptySeries(slotsBetween(from, to, range.unit, range.timeZone), range.unit),
     last24h: emptySeries(slotsBetween(now - DAY, now, 'hour', range.timeZone), 'hour'),
     heatmap: heatmap([], range.timeZone), breakdowns: emptyBreakdowns(), pages: [], groups: [], goals: [], counts: { countries: null, events: null },
-    sessions: [], extras: null, eventSeries: null, dashboardUrl: null,
+    sessions: [], extras: null, eventSeries: null, dashboardUrl: null, botFilter: null,
   };
 }
 
@@ -177,7 +185,7 @@ export async function siteExtras(opts: OverviewOptions, range: Range): Promise<E
 }
 
 /** Overview of a period. Without `umami`: "not configured" response (with the site data). */
-export async function buildOverview(umami: UmamiClient | null, range: Range, opts: OverviewOptions, now = Date.now()): Promise<StatsOverview> {
+export async function buildOverview(umami: UmamiClient | null, range: Range, opts: OverviewOptions, now = Date.now(), bot: BotOverviewOptions = {}): Promise<StatsOverview> {
   const extrasP = siteExtras(opts, range);
   if (!umami) return { ...emptyOverview(range, 'not-configured', null, now), extras: await extrasP };
   const tz = range.timeZone;
@@ -227,7 +235,7 @@ export async function buildOverview(umami: UmamiClient | null, range: Range, opt
   const goals: Goal[] = (opts.goals ?? []).map((g) => ({ id: g.id, label: g.label, value: goalSum(events, g.events), previous: goalSum(prevEvents, g.events) }));
   const prevStatsParsed = prevStats ? parseStats(prevStats) : null;
 
-  return {
+  const overview: StatsOverview = {
     version: 1,
     status: 'ok',
     error: null,
@@ -273,7 +281,73 @@ export async function buildOverview(umami: UmamiClient | null, range: Range, opt
     extras: await extrasP,
     eventSeries: Array.isArray(evSeries) ? eventSeries(slots, evSeries, unit, tz) : null,
     dashboardUrl: opts.dashboardUrl ?? null,
+    botFilter: null,
   };
+
+  // --- Bot traffic filtering (post-query) ---
+  const bf = bot.botFilter;
+  if (!bf?.enabled || !bf.languages.length) return overview;
+
+  // 1. Identify bot languages actually present in the data
+  const languageItems = toItems(languages, null, undefined, 100);
+  const { totals: botTotals, langs: botLangs } = await queryBotTotals(umami, languageItems, bf.languages, from, to);
+  if (!botLangs.length || !botTotals.visits) return overview;
+
+  // 2. Query bot data for previous period, series, 24h, hourly (heatmap) and pages — all in parallel
+  const needPrev = !!prevStatsParsed;
+  const emptySeries2 = { pageviews: [] as Point[], sessions: [] as Point[] };
+  const [botPrevTotals, botSer, botSer24, botSerHourly, botPagePts] = await Promise.all([
+    needPrev ? queryBotTotals(umami, languageItems, bf.languages, pFrom, pTo).then((r) => r.totals).catch(() => null) : Promise.resolve(null),
+    queryBotSeries(umami, botLangs, from, to, unit, tz),
+    queryBotSeries(umami, botLangs, now - DAY, now, 'hour', tz),
+    unit !== 'hour' ? queryBotSeries(umami, botLangs, from, to, 'hour', tz) : Promise.resolve(null),
+    queryBotPages(umami, botLangs, from, to),
+  ]);
+
+  // 3. Subtract from totals
+  overview.totals = subTotals(overview.totals, botTotals);
+  if (overview.previous && botPrevTotals) overview.previous = subTotals(overview.previous, botPrevTotals);
+
+  // 4. Subtract from series
+  overview.series = {
+    ...overview.series,
+    pageviews: subtractSeries(overview.series.pageviews, alignSeries(slots, botSer.pageviews, unit, tz)),
+    visitors: subtractSeries(overview.series.visitors, alignSeries(slots, botSer.sessions, unit, tz)),
+  };
+  overview.last24h = {
+    ...overview.last24h,
+    pageviews: subtractSeries(overview.last24h.pageviews, alignSeries(s24, botSer24.pageviews, 'hour', tz)),
+    visitors: subtractSeries(overview.last24h.visitors, alignSeries(s24, botSer24.sessions, 'hour', tz)),
+  };
+
+  // 5. Subtract from heatmap (using hourly bot data)
+  const heatSource = botSerHourly ?? botSer;
+  if (heatSource.pageviews.length) {
+    const botHourMap = new Map(heatSource.pageviews.map((p) => [p.x, p.y]));
+    const cleanHourly = ((hourly ?? series).pageviews ?? []).map((p) => ({
+      x: p.x, y: Math.max(0, p.y - (botHourMap.get(p.x) ?? 0)),
+    }));
+    overview.heatmap = heatmap(cleanHourly, tz);
+  }
+
+  // 6. Filter breakdowns: remove bot languages, subtract bot pages
+  overview.breakdowns.languages = filterItems(overview.breakdowns.languages, bf.languages);
+  const botPageMap = new Map<string, number>();
+  for (const p of botPagePts) {
+    const l = logicalPath(p.x, pages);
+    if (l) botPageMap.set(l.page, (botPageMap.get(l.page) ?? 0) + p.y);
+  }
+  if (botPageMap.size) overview.breakdowns.pages = subtractPageItems(overview.breakdowns.pages, botPageMap);
+
+  // 7. Build the bot filter descriptor
+  overview.botFilter = {
+    active: true,
+    criteria: bot.texts ? criteriaTexts(botLangs, bot.texts) : botLangs.map((l) => `language: ${l}`),
+    removed: botTotals,
+    removedPrevious: botPrevTotals,
+  };
+
+  return overview;
 }
 
 /** Visits through a tracked link `utm_source=<source>` and visits from a domain containing the source (Umami 3). */

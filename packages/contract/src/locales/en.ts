@@ -203,6 +203,12 @@ export const en = {
     csvValue: 'Value',
     csvTotals: 'Totals',
     csvPreviousTotals: 'Previous period totals',
+    botFilterTitle: 'Bot traffic filtered',
+    botFilterRemoved: '{n} visits removed',
+    botFilterRemovedViews: '{n} page views removed',
+    botLanguages: 'Browser language: {langs}',
+    botFilterOff: 'Bot filter is off',
+    botFilterNone: 'No bot traffic detected',
   },
   search: {
     title: 'Google',
@@ -482,6 +488,7 @@ export const en = {
     businessTitle: 'Your business',
     businessHint: 'From your own data, over the same period',
     trafficTitle: 'Website audience',
+    botFilterRemoved: '{n} visits removed (bot traffic)',
   },
   /** Umami device codes. */
   devices: { desktop: 'Desktop', laptop: 'Laptop', mobile: 'Mobile', tablet: 'Tablet', console: 'Console', smarttv: 'TV' } as Record<string, string>,
