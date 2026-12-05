@@ -23,10 +23,6 @@ updates:
         patterns: ["@angular/*", "@angular-*", "ng-packagr"]
       npm-minor-and-patch:
         update-types: [minor, patch]
-    ignore:
-      # The TypeScript major follows the range accepted by Angular (peer of @angular/compiler-cli): it comes with an Angular major.
-      - dependency-name: typescript
-        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
