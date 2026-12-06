@@ -354,6 +354,26 @@ The demo (`demo/`) plays the part of a site: it has its own global styles, inclu
 
 The tests also render the pages and the report with a pseudo-locale (every text replaced by a symbol, Chinese formats): any Latin letter left in the output is a text written in the code instead of the locale files, and fails the build.
 
+### Pre-flight
+
+`npm run prevol` (`scripts/prevol.mjs`) replays locally what the CI would fail on, restricted to what the branch changes compared with `origin/main` (merge-base), so that a pull request passes the CI the first time. A git pre-push hook can run it before every push. It prints every check with its duration, then `pre-flight: green in N s` (or `RED`, exit code 1). `PREVOL_ALL=1 npm run prevol` runs every check.
+
+| Changed files | Checks (same commands as the CI) |
+| --- | --- |
+| any commit on the branch | gitleaks on the commits of the branch (the CI scans the whole history) |
+| `.ts`, `.json` | `npm run typecheck` |
+| `packages/contract`, `scripts/schema.mjs` | `npm run schema:check` |
+| `packages/contract`, `packages/server`, `demo/fake` | `npm test` (whole Vitest suite: the coverage thresholds are global) |
+| `packages/angular`, `packages/contract` | `npm run test:angular` |
+| `packages/*` (but .NET) | `npm run build` |
+| `packages/contract`, `server`, `dotnet`, `demo/fake`, `scripts/dotnet-*` | `npm run dotnet:check`, then the xUnit tests |
+| `e2e/*.spec.ts` only | demo build, then Playwright on those specifications |
+| `demo/`, `packages/*`, other `e2e/` files | demo build, then the whole Playwright suite |
+| `package.json`, lock file, `tsconfig*`, `.nvmrc`, `.github/`, any file outside these rules | every check |
+| `docs/`, `screenshots/`, `*.md`, `LICENSE` | nothing |
+
+Every check: about 2 min 30 s on a recent PC (Vitest 20 s, Angular 25 s, .NET 40 s, end to end 50 s). Not replayed: the workflows themselves (a change under `.github/` runs every check, but only the CI runs the workflow), the scan of the whole history, Linux-only differences.
+
 Migrating existing sites: [docs/MIGRATION.md](docs/MIGRATION.md).
 
 ## Licence

@@ -9,9 +9,11 @@ on:
 permissions:
   contents: read
 
+# One run per branch: a new push cancels the previous run of a pull request, but a run of main that has started is never
+# cancelled (the next one waits): release.yml publishes after every green CI of main.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   secrets:
