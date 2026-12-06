@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.19
+
+Automatic release.
+
+- chore(deps-dev): bump minimatch from 11.0.9 to 11.0.10 (#18)
+- chore(deps-dev): bump the npm-minor-and-patch group with 6 updates (#16)
+
 ## 0.2.18
 
 Automatic release.
