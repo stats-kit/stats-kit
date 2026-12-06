@@ -18,7 +18,7 @@ jobs:
     name: Merge the Dependabot PR
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.actor.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 40
     env:
       GH_TOKEN: ${{ github.token }}
       BRANCH: ${{ github.event.workflow_run.head_branch }}
@@ -30,5 +30,19 @@ jobs:
           pr=$(gh pr list -R "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json number,author --jq '[.[] | select(.author.login == "app/dependabot" or .author.login == "dependabot[bot]")][0].number // empty')
           [ -n "$pr" ] || { echo "No open Dependabot PR for $BRANCH."; exit 0; }
           gh pr merge "$pr" -R "$GITHUB_REPOSITORY" --squash --delete-branch
-          # CI of main, then release.yml if it is green.
+          # CI of main, then release.yml if it is green. Runs started with the workflow token do not fire workflow_run,
+          # so this job waits for that CI and starts the release itself, with the commit that was tested.
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
           gh workflow run ci.yml -R "$GITHUB_REPOSITORY" --ref main
+          run=""
+          for _ in $(seq 1 30); do
+            sleep 10
+            run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --event workflow_dispatch --commit "$sha" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+            [ -n "$run" ] && break
+          done
+          [ -n "$run" ] || { echo "::error::CI of main ($sha) did not start."; exit 1; }
+          if gh run watch "$run" -R "$GITHUB_REPOSITORY" --exit-status --interval 30 > /dev/null; then
+            gh workflow run release.yml -R "$GITHUB_REPOSITORY" --ref main -f tested="$sha"
+          else
+            echo "::error::CI of main ($sha) is red: no release."; exit 1
+          fi
