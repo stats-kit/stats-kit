@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.20
+
+Automatic release.
+
+- Local pre-flight replaying the CI checks; never cancel a started run of main (#20)
+
 ## 0.2.19
 
 Automatic release.
