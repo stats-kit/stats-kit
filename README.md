@@ -158,7 +158,7 @@ app.MapStatsKit("/api/admin/audience").RequireAuthorization("admin");
 
 ### Publishing the NuGet package
 
-Releases are automatic: after every green CI of main, `.github/workflows/release.yml` releases what changed in the packages or their dependencies (next patch number, unless the pull request already changed the version). Pushing a `v*` tag (`npm run release`) runs `.github/workflows/dotnet-release.yml`: tests, `dotnet pack` with the tag's version, the `.nupkg` attached to the GitHub release of the tag, then publication on nuget.org **only if** the repository has the `NUGET_API_KEY` secret (otherwise the run ends with a note and nothing is published). To enable it once, the owner of the repository:
+Releases are automatic: after every green CI of main (including the CI that `dependabot-merge.yml` starts after merging a Dependabot update), `.github/workflows/release.yml` releases what changed in the packages or their dependencies (next patch number, unless the pull request already changed the version). Pushing a `v*` tag (`npm run release`) runs `.github/workflows/dotnet-release.yml`: tests, `dotnet pack` with the tag's version, the `.nupkg` attached to the GitHub release of the tag, then publication on nuget.org **only if** the repository has the `NUGET_API_KEY` secret (otherwise the run ends with a note and nothing is published). To enable it once, the owner of the repository:
 
 1. signs in to [nuget.org](https://www.nuget.org) with his own account (a Microsoft account; the package is published under this account's name);
 2. opens **API Keys → Create**: key name `stats-kit GitHub`, expiration 365 days, scope **Push** (new packages and new versions), glob pattern `StatsKit.*`;
