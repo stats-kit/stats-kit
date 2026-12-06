@@ -36,10 +36,10 @@ const DEPS = /^(package\.json|package-lock\.json|\.nvmrc|tsconfig[^/]*\.json)$/;
 const rules = {
   types: /\.(ts|mts|json)$/,
   schema: /^(packages\/contract\/|scripts\/schema\.mjs$)/,
-  unit: /^(packages\/(contract|server)\/|vitest\.config\.ts$)/,
+  unit: /^(packages\/(contract|server)\/|demo\/fake\/|vitest\.config\.ts$)/, // the server tests import demo/fake
   angular: /^(packages\/(angular|contract)\/|angular\.json$)/,
   build: /^(packages\/(contract|server|angular)\/|angular\.json$)/,
-  dotnet: /^(packages\/(contract|server|dotnet)\/|scripts\/dotnet-)/,
+  dotnet: /^(packages\/(contract|server|dotnet)\/|demo\/fake\/|scripts\/dotnet-)/, // the golden fixtures come from demo/fake
   e2e: /^(e2e\/|demo\/|packages\/(contract|server|angular)\/|playwright\.config\.ts$|angular\.json$)/,
 };
 const known = /^(packages\/(contract|server|angular|dotnet)\/|e2e\/|demo\/|scripts\/(schema\.mjs|dotnet-)|vitest\.config\.ts$|playwright\.config\.ts$|angular\.json$)/;
@@ -62,7 +62,7 @@ function step(name, command, env = {}) {
   console.log(`${ok ? '✔' : '✘'} ${name}: ${ok ? 'green' : `RED (exit ${r.status ?? r.signal})`} in ${s} s`);
   return ok;
 }
-const has = (cmd) => spawnSync(cmd, ['--version'], { stdio: 'ignore', shell: process.platform === 'win32' }).status === 0;
+const has = (cmd) => spawnSync(`${cmd} --version`, { stdio: 'ignore', shell: true }).status === 0;
 
 if (!all && code.length === 0) notes.push('documentation only: no build or test to replay.');
 

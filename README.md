@@ -362,17 +362,17 @@ The tests also render the pages and the report with a pseudo-locale (every text 
 | --- | --- |
 | any commit on the branch | gitleaks on the commits of the branch (the CI scans the whole history) |
 | `.ts`, `.json` | `npm run typecheck` |
-| `packages/contract` | `npm run schema:check` |
-| `packages/contract`, `packages/server` | `npm test` (whole Vitest suite: the coverage thresholds are global) |
+| `packages/contract`, `scripts/schema.mjs` | `npm run schema:check` |
+| `packages/contract`, `packages/server`, `demo/fake` | `npm test` (whole Vitest suite: the coverage thresholds are global) |
 | `packages/angular`, `packages/contract` | `npm run test:angular` |
 | `packages/*` (but .NET) | `npm run build` |
-| `packages/contract`, `server`, `dotnet`, `scripts/dotnet-*` | `npm run dotnet:check`, then the xUnit tests |
+| `packages/contract`, `server`, `dotnet`, `demo/fake`, `scripts/dotnet-*` | `npm run dotnet:check`, then the xUnit tests |
 | `e2e/*.spec.ts` only | demo build, then Playwright on those specifications |
 | `demo/`, `packages/*`, other `e2e/` files | demo build, then the whole Playwright suite |
-| `package.json`, lock file, `tsconfig*`, `.nvmrc`, any file outside these rules | every check |
-| `docs/`, `*.md` | nothing |
+| `package.json`, lock file, `tsconfig*`, `.nvmrc`, `.github/`, any file outside these rules | every check |
+| `docs/`, `screenshots/`, `*.md`, `LICENSE` | nothing |
 
-Every check: about 2 min 30 s on a recent PC (Vitest 20 s, Angular 25 s, .NET 40 s, end to end 50 s). Not replayed: the workflows themselves (`.github/`), the scan of the whole history, Linux-only differences.
+Every check: about 2 min 30 s on a recent PC (Vitest 20 s, Angular 25 s, .NET 40 s, end to end 50 s). Not replayed: the workflows themselves (a change under `.github/` runs every check, but only the CI runs the workflow), the scan of the whole history, Linux-only differences.
 
 Migrating existing sites: [docs/MIGRATION.md](docs/MIGRATION.md).
 
