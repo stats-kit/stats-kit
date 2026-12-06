@@ -78,7 +78,8 @@
     "release": "node scripts/publish-tag.mjs",
     "dotnet:data": "node --conditions=stats-kit-source scripts/dotnet-data.ts",
     "dotnet:golden": "node --conditions=stats-kit-source scripts/dotnet-golden.ts",
-    "dotnet:check": "node --conditions=stats-kit-source scripts/dotnet-data.ts --check && node --conditions=stats-kit-source scripts/dotnet-golden.ts --check"
+    "dotnet:check": "node --conditions=stats-kit-source scripts/dotnet-data.ts --check && node --conditions=stats-kit-source scripts/dotnet-golden.ts --check",
+    "prevol": "node scripts/prevol.mjs"
   },
   "peerDependencies": {
     "@angular/common": ">=21.0.0",
