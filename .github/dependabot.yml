@@ -17,6 +17,11 @@ updates:
       prefix: chore
       include: scope
     open-pull-requests-limit: 5
+    ignore:
+      # TypeScript follows the range accepted by Angular (@angular/compiler-cli 22.x: typescript >=6.0 <6.1).
+      # Remove this rule as soon as Angular accepts TypeScript 7: Dependabot then proposes it like any other major.
+      - dependency-name: typescript
+        versions: [">=6.1"]
     groups:
       # Angular: all its packages move together (ng-packagr follows Angular). Declared first: a package goes into the first group that matches it.
       angular:
