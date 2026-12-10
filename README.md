@@ -356,6 +356,8 @@ The tests also render the pages and the report with a pseudo-locale (every text 
 
 ### Pre-flight
 
+A hook should not trust exit code 0 alone (a pre-flight killed from outside can return it): if it passes `PREVOL_TEMOIN=<file>`, the script writes that file at the very end of a green run only, so a missing file means the run was interrupted.
+
 `npm run prevol` (`scripts/prevol.mjs`) replays locally what the CI would fail on, restricted to what the branch changes compared with `origin/main` (merge-base), so that a pull request passes the CI the first time. A git pre-push hook can run it before every push. It prints every check with its duration, then `pre-flight: green in N s` (or `RED`, exit code 1). `PREVOL_ALL=1 npm run prevol` runs every check.
 
 | Changed files | Checks (same commands as the CI) |
