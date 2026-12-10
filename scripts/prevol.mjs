@@ -5,13 +5,18 @@
 //   PREVOL_ALL=1 npm run prevol    every check, whatever the changes
 // Every check gives its verdict even if a previous one failed; exit code 1 if any is red. See README, "Pre-flight".
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 // Upper-case drive letter: Vitest started from "d:\" loads itself twice on Windows ("failed to find the runner").
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url))).replace(/^[a-z]:/, (d) => d.toUpperCase());
 process.chdir(root);
+
+// Success marker: a pre-push hook may not trust exit code 0 alone (a pre-flight killed from outside can return it). It passes
+// PREVOL_TEMOIN=<file>, written at the very end of a green run. Removed from the environment so that child processes do not inherit it.
+const successMarker = process.env.PREVOL_TEMOIN;
+delete process.env.PREVOL_TEMOIN;
 
 const git = (...args) => {
   try {
@@ -98,4 +103,5 @@ console.log('\npre-flight summary');
 for (const r of results) console.log(`  ${r.ok ? '✔' : '✘'} ${r.name} (${r.s} s)`);
 for (const n of notes) console.log(`  · ${n}`);
 console.log(red.length ? `pre-flight: RED in ${total} s (${red.map((r) => r.name).join(', ')})` : `pre-flight: green in ${total} s`);
+if (!red.length && successMarker) writeFileSync(successMarker, '');
 process.exit(red.length ? 1 : 0);
