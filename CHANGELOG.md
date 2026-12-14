@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.22
+
+Automatic release.
+
+- chore(deps-dev): bump css-what from 8.0.0 to 8.1.0 (#24)
+
 ## 0.2.21
 
 Automatic release.
