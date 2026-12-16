@@ -7,7 +7,7 @@ import type { Texts } from 'stats-kit/contract';
 import { errorMessage, settle } from './http.ts';
 import { parseStats, type Expanded, type Point, type UmamiClient, type UmamiSession } from './umami.ts';
 import { DAY, slotOfLabel, slotsBetween } from './time.ts';
-import { criteriaTexts, filterItems, INACTIVE_FILTER, isBot, queryBotPages, queryBotSeries, queryBotTotals, subTotals, subtractPageItems, subtractSeries, type ResolvedBotFilter } from './bot-filter.ts';
+import { criteriaTexts, resolveBotScope, subTotals, withFilters, type BotScope, type ResolvedBotFilter } from './bot-filter.ts';
 
 /** Labels given by the site: table, or function (`null` = no label, the key is shown). */
 export type Labels = Record<string, string> | ((key: string) => string | null | undefined);
@@ -40,12 +40,35 @@ export interface OverviewOptions {
   dashboardUrl?: string | null;
   /** Number of rows kept per ranking (30 by default). */
   limit?: number;
+  /**
+   * Moves tagged visits from one acquisition channel to another. Umami files every `utm_source=google` link under "paidAds"
+   * even when nothing is paid (a Google Business Profile link, say): `{ from: 'paidAds', to: 'googleBusiness', utmMediums: ['gbp'] }`
+   * files the visits tagged `utm_medium=gbp` under "googleBusiness" (a label of its own in every language) instead.
+   */
+  channelRules?: ChannelRule[];
+}
+
+/** Visits whose `utm_medium` is one of `utmMediums` and that Umami filed under `from` are shown under `to`. */
+export interface ChannelRule {
+  from: string;
+  to: string;
+  utmMediums: string[];
 }
 
 /** Extra options for bot filtering, passed alongside the main options. */
 export interface BotOverviewOptions {
   botFilter?: ResolvedBotFilter;
   texts?: Texts;
+}
+
+/** Moves, in a channel ranking, the visits of `moved` (the same ranking limited to the tagged visits) from `rule.from` to `rule.to`. */
+export function moveChannel(channels: Point[], moved: Point[], rule: ChannelRule): Point[] {
+  const n = Math.min(moved.find((p) => p.x === rule.from)?.y ?? 0, channels.find((p) => p.x === rule.from)?.y ?? 0);
+  if (!n) return channels;
+  const out = new Map(channels.map((p) => [p.x, p.y]));
+  out.set(rule.from, (out.get(rule.from) ?? 0) - n);
+  out.set(rule.to, (out.get(rule.to) ?? 0) + n);
+  return [...out].filter(([, y]) => y > 0).map(([x, y]) => ({ x, y })).sort((a, b) => b.y - a.y);
 }
 
 const ZERO: Totals = { pageviews: 0, visitors: 0, visits: 0, bounces: 0, totaltime: 0 };
@@ -185,9 +208,9 @@ export async function siteExtras(opts: OverviewOptions, range: Range): Promise<E
 }
 
 /** Overview of a period. Without `umami`: "not configured" response (with the site data). */
-export async function buildOverview(umami: UmamiClient | null, range: Range, opts: OverviewOptions, now = Date.now(), bot: BotOverviewOptions = {}): Promise<StatsOverview> {
+export async function buildOverview(source: UmamiClient | null, range: Range, opts: OverviewOptions, now = Date.now(), bot: BotOverviewOptions = {}): Promise<StatsOverview> {
   const extrasP = siteExtras(opts, range);
-  if (!umami) return { ...emptyOverview(range, 'not-configured', null, now), extras: await extrasP };
+  if (!source) return { ...emptyOverview(range, 'not-configured', null, now), extras: await extrasP };
   const tz = range.timeZone;
   const from = Date.parse(range.from), to = Date.parse(range.to);
   const pFrom = Date.parse(range.previousFrom), pTo = Date.parse(range.previousTo);
@@ -200,12 +223,19 @@ export async function buildOverview(umami: UmamiClient | null, range: Range, opt
   const pv = (a: number, b: number, u: Unit) => settle(umami.get<{ pageviews?: Point[]; sessions?: Point[] }>('pageviews', { startAt: a, endAt: b, unit: u, timezone: tz }), {});
   const expanded = (type: string) => settle(umami.get<Expanded[]>('metrics/expanded', { ...q, type, limit: 500 }), [] as Expanded[]);
 
-  let stats: Record<string, unknown>;
+  // `stats` are the raw totals (what Umami recorded); with bot criteria, every other call is made through `umami`, which asks
+  // Umami to leave the bots out, and `clean` are the totals without them
+  let stats: Record<string, unknown>, clean: Record<string, unknown>, scope: BotScope | null;
+  let umami: UmamiClient = source;
   try {
-    stats = await umami.get<Record<string, unknown>>('stats', q);
+    stats = await source.get<Record<string, unknown>>('stats', q);
+    scope = await resolveBotScope(source, bot.botFilter, from, to);
+    if (scope) umami = withFilters(source, scope.params);
+    clean = scope ? await umami.get<Record<string, unknown>>('stats', q) : stats;
   } catch (e) {
     return { ...emptyOverview(range, 'error', errorMessage(e), now), extras: await extrasP };
   }
+  const rawPrevP = scope ? settle(source.get<Record<string, unknown>>('stats', pq), null) : null;
 
   const [prevStats, active, series, prevSeries, last24, hourly, paths, prevPaths, entries, exits, referrers, prevReferrers, channels, prevChannels,
     countries, prevCountries, regions, cities, languages, devices, browsers, os, screens, events, prevEvents, hostnames, utmS, utmM, utmC,
@@ -223,6 +253,15 @@ export async function buildOverview(umami: UmamiClient | null, range: Range, opt
     settle(umami.get<EventPoint[]>('events/series', { ...q, unit, timezone: tz }), null),
   ]);
 
+  let channelsNow = channels, channelsBefore = prevChannels;
+  for (const rule of opts.channelRules ?? []) {
+    if (!rule.utmMediums.length) continue;
+    const tagged = { utmMedium: rule.utmMediums.join(',') };
+    const [a, b] = await Promise.all([settle(umami.metric('channel', from, to, limit, tagged), none), settle(umami.metric('channel', pFrom, pTo, limit, tagged), none)]);
+    channelsNow = moveChannel(channelsNow, a, rule);
+    channelsBefore = moveChannel(channelsBefore, b, rule);
+  }
+
   const pages = opts.pages ?? {};
   const cur = groupPaths(paths, pages);
   const before = groupPaths(prevPaths, pages);
@@ -234,6 +273,8 @@ export async function buildOverview(umami: UmamiClient | null, range: Range, opt
   const goalSum = (pts: Point[], names: string[]) => pts.filter((p) => names.includes(p.x)).reduce((n, p) => n + p.y, 0);
   const goals: Goal[] = (opts.goals ?? []).map((g) => ({ id: g.id, label: g.label, value: goalSum(events, g.events), previous: goalSum(prevEvents, g.events) }));
   const prevStatsParsed = prevStats ? parseStats(prevStats) : null;
+  const rawPrevStats = rawPrevP ? await rawPrevP : null;
+  const rawPrev = rawPrevStats ? parseStats(rawPrevStats) : null;
 
   const overview: StatsOverview = {
     version: 1,
@@ -241,7 +282,7 @@ export async function buildOverview(umami: UmamiClient | null, range: Range, opt
     error: null,
     generatedAt: new Date(now).toISOString(),
     range,
-    totals: parseStats(stats),
+    totals: parseStats(clean),
     previous: prevStatsParsed,
     active,
     series: {
@@ -257,7 +298,7 @@ export async function buildOverview(umami: UmamiClient | null, range: Range, opt
       entries: mapItems(groupPaths(entries, pages).pages, null, pages.labels, limit),
       exits: mapItems(groupPaths(exits, pages).pages, null, pages.labels, limit),
       referrers: toItems(referrers, prevReferrers, undefined, limit),
-      channels: toItems(channels, prevChannels, undefined, limit),
+      channels: toItems(channelsNow, channelsBefore, undefined, limit),
       countries: toItems(countries, prevCountries, undefined, limit),
       regions: toItems(regions, null, undefined, limit),
       cities: toItems(cities, null, undefined, limit),
@@ -284,69 +325,18 @@ export async function buildOverview(umami: UmamiClient | null, range: Range, opt
     botFilter: null,
   };
 
-  // --- Bot traffic filtering (post-query) ---
-  const bf = bot.botFilter;
-  if (!bf?.enabled || !bf.languages.length) return overview;
-
-  // 1. Identify bot languages actually present in the data
-  const languageItems = toItems(languages, null, undefined, 100);
-  const { totals: botTotals, langs: botLangs } = await queryBotTotals(umami, languageItems, bf.languages, from, to);
-  if (!botLangs.length || !botTotals.visits) return overview;
-
-  // 2. Query bot data for previous period, series, 24h, hourly (heatmap) and pages — all in parallel
-  const needPrev = !!prevStatsParsed;
-  const emptySeries2 = { pageviews: [] as Point[], sessions: [] as Point[] };
-  const [botPrevTotals, botSer, botSer24, botSerHourly, botPagePts] = await Promise.all([
-    needPrev ? queryBotTotals(umami, languageItems, bf.languages, pFrom, pTo).then((r) => r.totals).catch(() => null) : Promise.resolve(null),
-    queryBotSeries(umami, botLangs, from, to, unit, tz),
-    queryBotSeries(umami, botLangs, now - DAY, now, 'hour', tz),
-    unit !== 'hour' ? queryBotSeries(umami, botLangs, from, to, 'hour', tz) : Promise.resolve(null),
-    queryBotPages(umami, botLangs, from, to),
-  ]);
-
-  // 3. Subtract from totals
-  overview.totals = subTotals(overview.totals, botTotals);
-  if (overview.previous && botPrevTotals) overview.previous = subTotals(overview.previous, botPrevTotals);
-
-  // 4. Subtract from series
-  overview.series = {
-    ...overview.series,
-    pageviews: subtractSeries(overview.series.pageviews, alignSeries(slots, botSer.pageviews, unit, tz)),
-    visitors: subtractSeries(overview.series.visitors, alignSeries(slots, botSer.sessions, unit, tz)),
-  };
-  overview.last24h = {
-    ...overview.last24h,
-    pageviews: subtractSeries(overview.last24h.pageviews, alignSeries(s24, botSer24.pageviews, 'hour', tz)),
-    visitors: subtractSeries(overview.last24h.visitors, alignSeries(s24, botSer24.sessions, 'hour', tz)),
-  };
-
-  // 5. Subtract from heatmap (using hourly bot data)
-  const heatSource = botSerHourly ?? botSer;
-  if (heatSource.pageviews.length) {
-    const botHourMap = new Map(heatSource.pageviews.map((p) => [p.x, p.y]));
-    const cleanHourly = ((hourly ?? series).pageviews ?? []).map((p) => ({
-      x: p.x, y: Math.max(0, p.y - (botHourMap.get(p.x) ?? 0)),
-    }));
-    overview.heatmap = heatmap(cleanHourly, tz);
-  }
-
-  // 6. Filter breakdowns: remove bot languages, subtract bot pages
-  overview.breakdowns.languages = filterItems(overview.breakdowns.languages, bf.languages);
-  const botPageMap = new Map<string, number>();
-  for (const p of botPagePts) {
-    const l = logicalPath(p.x, pages);
-    if (l) botPageMap.set(l.page, (botPageMap.get(l.page) ?? 0) + p.y);
-  }
-  if (botPageMap.size) overview.breakdowns.pages = subtractPageItems(overview.breakdowns.pages, botPageMap);
-
-  // 7. Build the bot filter descriptor
+  // --- Bot traffic: everything above was asked to Umami without the bots; what was removed is the raw minus the clean totals ---
+  if (!scope) return overview;
+  const rawTotals = parseStats(stats);
+  const removed = subTotals(rawTotals, overview.totals);
+  if (!removed.visits && !removed.pageviews) return overview;
+  const removedPrevious = prevStatsParsed && rawPrev ? subTotals(rawPrev, prevStatsParsed) : null;
   overview.botFilter = {
     active: true,
-    criteria: bot.texts ? criteriaTexts(botLangs, bot.texts) : botLangs.map((l) => `language: ${l}`),
-    removed: botTotals,
-    removedPrevious: botPrevTotals,
+    criteria: bot.texts ? criteriaTexts(scope, bot.texts) : [...scope.languages.map((l) => `language: ${l}`), ...scope.countries.map((c) => `country: ${c}`)],
+    removed,
+    removedPrevious,
   };
-
   return overview;
 }
 

@@ -205,6 +205,7 @@ export const ko: Texts = {
     botFilterRemoved: '{n}개 방문 제거됨',
     botFilterRemovedViews: '{n}개 페이지뷰 제거됨',
     botLanguages: '브라우저 언어: {langs}',
+    botCountries: '국가: {countries}',
     botFilterOff: '봇 필터가 비활성화되어 있습니다',
     botFilterNone: '봇 트래픽이 감지되지 않았습니다',
   },
@@ -491,6 +492,7 @@ export const ko: Texts = {
   devices: { desktop: '데스크톱', laptop: '노트북', mobile: '모바일', tablet: '태블릿', console: '게임 콘솔', smarttv: 'TV' } as Record<string, string>,
   searchDevices: { DESKTOP: '데스크톱', MOBILE: '모바일', TABLET: '태블릿' } as Record<string, string>,
   channels: {
+    paidAds: '유료 광고', googleBusiness: 'Google 비즈니스 프로필',
     direct: '직접 방문', organicSearch: '검색 엔진', paidSearch: '유료 검색', organicSocial: '소셜 네트워크',
     paidSocial: '유료 소셜', referral: '다른 사이트', email: '이메일', display: '디스플레이 광고', affiliate: '제휴',
     sms: '문자 메시지', organicShopping: '쇼핑', paidShopping: '유료 쇼핑', organicVideo: '동영상', paidVideo: '유료 동영상',

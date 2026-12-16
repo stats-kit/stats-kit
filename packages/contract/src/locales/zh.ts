@@ -205,6 +205,7 @@ export const zh: Texts = {
     botFilterRemoved: '已移除 {n} 次访问',
     botFilterRemovedViews: '已移除 {n} 次页面浏览',
     botLanguages: '浏览器语言：{langs}',
+    botCountries: '国家/地区：{countries}',
     botFilterOff: '机器人过滤器已关闭',
     botFilterNone: '未检测到机器人流量',
   },
@@ -491,6 +492,7 @@ export const zh: Texts = {
   devices: { desktop: '台式机', laptop: '笔记本电脑', mobile: '手机', tablet: '平板电脑', console: '游戏机', smarttv: '电视' },
   searchDevices: { DESKTOP: '台式机', MOBILE: '手机', TABLET: '平板电脑' },
   channels: {
+    paidAds: '付费广告', googleBusiness: 'Google 商家资料',
     direct: '直接访问', organicSearch: '搜索引擎', paidSearch: '付费搜索', organicSocial: '社交网络',
     paidSocial: '付费社交', referral: '引荐网站', email: '电子邮件', display: '展示广告', affiliate: '联盟推广',
     sms: 'SMS', organicShopping: '购物', paidShopping: '付费购物', organicVideo: '视频', paidVideo: '付费视频',

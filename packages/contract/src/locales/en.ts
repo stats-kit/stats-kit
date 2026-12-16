@@ -207,6 +207,7 @@ export const en = {
     botFilterRemoved: '{n} visits removed',
     botFilterRemovedViews: '{n} page views removed',
     botLanguages: 'Browser language: {langs}',
+    botCountries: 'Country: {countries}',
     botFilterOff: 'Bot filter is off',
     botFilterNone: 'No bot traffic detected',
   },
@@ -496,6 +497,7 @@ export const en = {
   searchDevices: { DESKTOP: 'Desktop', MOBILE: 'Mobile', TABLET: 'Tablet' } as Record<string, string>,
   /** Umami acquisition channels. */
   channels: {
+    paidAds: 'Paid ads', googleBusiness: 'Google Business Profile',
     direct: 'Direct', organicSearch: 'Search engines', paidSearch: 'Paid search', organicSocial: 'Social networks',
     paidSocial: 'Paid social', referral: 'Referring sites', email: 'Email', display: 'Display', affiliate: 'Affiliates',
     sms: 'SMS', organicShopping: 'Shopping', paidShopping: 'Paid shopping', organicVideo: 'Video', paidVideo: 'Paid video',

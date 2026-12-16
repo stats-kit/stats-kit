@@ -203,6 +203,7 @@
    "botFilterRemoved": "{n} visits removed",
    "botFilterRemovedViews": "{n} page views removed",
    "botLanguages": "Browser language: {langs}",
+   "botCountries": "Country: {countries}",
    "botFilterOff": "Bot filter is off",
    "botFilterNone": "No bot traffic detected"
   },
@@ -504,6 +505,8 @@
    "TABLET": "Tablet"
   },
   "channels": {
+   "paidAds": "Paid ads",
+   "googleBusiness": "Google Business Profile",
    "direct": "Direct",
    "organicSearch": "Search engines",
    "paidSearch": "Paid search",
@@ -747,6 +750,7 @@
    "botFilterRemoved": "{n} visites retirées",
    "botFilterRemovedViews": "{n} pages vues retirées",
    "botLanguages": "Langue du navigateur : {langs}",
+   "botCountries": "Pays : {countries}",
    "botFilterOff": "Filtre des robots désactivé",
    "botFilterNone": "Aucun trafic de robots détecté"
   },
@@ -1048,6 +1052,8 @@
    "TABLET": "Tablette"
   },
   "channels": {
+   "paidAds": "Publicités payantes",
+   "googleBusiness": "Fiche Google",
    "direct": "Accès direct",
    "organicSearch": "Moteurs de recherche",
    "paidSearch": "Recherche payante",
@@ -1291,6 +1297,7 @@
    "botFilterRemoved": "{n} Besuche entfernt",
    "botFilterRemovedViews": "{n} Seitenaufrufe entfernt",
    "botLanguages": "Browsersprache: {langs}",
+   "botCountries": "Land: {countries}",
    "botFilterOff": "Bot-Filter ist deaktiviert",
    "botFilterNone": "Kein Bot-Verkehr erkannt"
   },
@@ -1592,6 +1599,8 @@
    "TABLET": "Tablet"
   },
   "channels": {
+   "paidAds": "Bezahlte Werbung",
+   "googleBusiness": "Google-Unternehmensprofil",
    "direct": "Direkt",
    "organicSearch": "Suchmaschinen",
    "paidSearch": "Suche (bezahlt)",
@@ -1835,6 +1844,7 @@
    "botFilterRemoved": "{n} visitas eliminadas",
    "botFilterRemovedViews": "{n} páginas vistas eliminadas",
    "botLanguages": "Idioma del navegador: {langs}",
+   "botCountries": "País: {countries}",
    "botFilterOff": "Filtro de bots desactivado",
    "botFilterNone": "No se detectó tráfico de bots"
   },
@@ -2136,6 +2146,8 @@
    "TABLET": "Tablet"
   },
   "channels": {
+   "paidAds": "Anuncios de pago",
+   "googleBusiness": "Ficha de Google",
    "direct": "Directo",
    "organicSearch": "Buscadores",
    "paidSearch": "Búsqueda de pago",
@@ -2379,6 +2391,7 @@
    "botFilterRemoved": "{n} visite rimosse",
    "botFilterRemovedViews": "{n} pagine viste rimosse",
    "botLanguages": "Lingua del browser: {langs}",
+   "botCountries": "Paese: {countries}",
    "botFilterOff": "Filtro bot disattivato",
    "botFilterNone": "Nessun traffico bot rilevato"
   },
@@ -2680,6 +2693,8 @@
    "TABLET": "Tablet"
   },
   "channels": {
+   "paidAds": "Annunci a pagamento",
+   "googleBusiness": "Scheda Google",
    "direct": "Diretto",
    "organicSearch": "Motori di ricerca",
    "paidSearch": "Ricerca a pagamento",
@@ -2923,6 +2938,7 @@
    "botFilterRemoved": "{n} visitas removidas",
    "botFilterRemovedViews": "{n} páginas vistas removidas",
    "botLanguages": "Idioma do navegador: {langs}",
+   "botCountries": "País: {countries}",
    "botFilterOff": "Filtro de bots desativado",
    "botFilterNone": "Nenhum tráfego de bots detectado"
   },
@@ -3224,6 +3240,8 @@
    "TABLET": "Tablet"
   },
   "channels": {
+   "paidAds": "Anúncios pagos",
+   "googleBusiness": "Perfil da Empresa no Google",
    "direct": "Direto",
    "organicSearch": "Motores de pesquisa",
    "paidSearch": "Pesquisa paga",
@@ -3467,6 +3485,7 @@
    "botFilterRemoved": "{n} bezoeken verwijderd",
    "botFilterRemovedViews": "{n} paginaweergaven verwijderd",
    "botLanguages": "Browsertaal: {langs}",
+   "botCountries": "Land: {countries}",
    "botFilterOff": "Botfilter is uitgeschakeld",
    "botFilterNone": "Geen botverkeer gedetecteerd"
   },
@@ -3768,6 +3787,8 @@
    "TABLET": "Tablet"
   },
   "channels": {
+   "paidAds": "Betaalde advertenties",
+   "googleBusiness": "Google-bedrijfsprofiel",
    "direct": "Direct",
    "organicSearch": "Zoekmachines",
    "paidSearch": "Betaald zoeken",
@@ -4011,6 +4032,7 @@
    "botFilterRemoved": "{n} посещений удалено",
    "botFilterRemovedViews": "{n} просмотров страниц удалено",
    "botLanguages": "Язык браузера: {langs}",
+   "botCountries": "Страна: {countries}",
    "botFilterOff": "Фильтр ботов отключён",
    "botFilterNone": "Трафик ботов не обнаружен"
   },
@@ -4312,6 +4334,8 @@
    "TABLET": "Планшет"
   },
   "channels": {
+   "paidAds": "Платная реклама",
+   "googleBusiness": "Профиль компании Google",
    "direct": "Прямые заходы",
    "organicSearch": "Поисковые системы",
    "paidSearch": "Платный поиск",
@@ -4555,6 +4579,7 @@
    "botFilterRemoved": "已移除 {n} 次访问",
    "botFilterRemovedViews": "已移除 {n} 次页面浏览",
    "botLanguages": "浏览器语言：{langs}",
+   "botCountries": "国家/地区：{countries}",
    "botFilterOff": "机器人过滤器已关闭",
    "botFilterNone": "未检测到机器人流量"
   },
@@ -4856,6 +4881,8 @@
    "TABLET": "平板电脑"
   },
   "channels": {
+   "paidAds": "付费广告",
+   "googleBusiness": "Google 商家资料",
    "direct": "直接访问",
    "organicSearch": "搜索引擎",
    "paidSearch": "付费搜索",
@@ -5099,6 +5126,7 @@
    "botFilterRemoved": "{n} 件の訪問を除外",
    "botFilterRemovedViews": "{n} 件のページビューを除外",
    "botLanguages": "ブラウザの言語：{langs}",
+   "botCountries": "国：{countries}",
    "botFilterOff": "ボットフィルターは無効です",
    "botFilterNone": "ボットトラフィックは検出されませんでした"
   },
@@ -5400,6 +5428,8 @@
    "TABLET": "タブレット"
   },
   "channels": {
+   "paidAds": "有料広告",
+   "googleBusiness": "Google ビジネス プロフィール",
    "direct": "直接アクセス",
    "organicSearch": "検索エンジン",
    "paidSearch": "検索広告",
@@ -5643,6 +5673,7 @@
    "botFilterRemoved": "{n}개 방문 제거됨",
    "botFilterRemovedViews": "{n}개 페이지뷰 제거됨",
    "botLanguages": "브라우저 언어: {langs}",
+   "botCountries": "국가: {countries}",
    "botFilterOff": "봇 필터가 비활성화되어 있습니다",
    "botFilterNone": "봇 트래픽이 감지되지 않았습니다"
   },
@@ -5944,6 +5975,8 @@
    "TABLET": "태블릿"
   },
   "channels": {
+   "paidAds": "유료 광고",
+   "googleBusiness": "Google 비즈니스 프로필",
    "direct": "직접 방문",
    "organicSearch": "검색 엔진",
    "paidSearch": "유료 검색",
