@@ -205,6 +205,7 @@ export const nl: Texts = {
     botFilterRemoved: '{n} bezoeken verwijderd',
     botFilterRemovedViews: '{n} paginaweergaven verwijderd',
     botLanguages: 'Browsertaal: {langs}',
+    botCountries: 'Land: {countries}',
     botFilterOff: 'Botfilter is uitgeschakeld',
     botFilterNone: 'Geen botverkeer gedetecteerd',
   },
@@ -491,6 +492,7 @@ export const nl: Texts = {
   devices: { desktop: 'Desktop', laptop: 'Laptop', mobile: 'Mobiel', tablet: 'Tablet', console: 'Console', smarttv: 'Tv' },
   searchDevices: { DESKTOP: 'Desktop', MOBILE: 'Mobiel', TABLET: 'Tablet' },
   channels: {
+    paidAds: 'Betaalde advertenties', googleBusiness: 'Google-bedrijfsprofiel',
     direct: 'Direct', organicSearch: 'Zoekmachines', paidSearch: 'Betaald zoeken', organicSocial: 'Sociale netwerken',
     paidSocial: 'Sociale netwerken (betaald)', referral: 'Verwijzende sites', email: 'E-mail', display: 'Display', affiliate: 'Affiliates',
     sms: 'Sms', organicShopping: 'Shopping', paidShopping: 'Shopping (betaald)', organicVideo: 'Video', paidVideo: 'Video (betaald)',

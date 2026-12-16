@@ -14,7 +14,7 @@ import type { ReportTheme } from './report/theme.ts';
 import { resolveRange, type RangeQuery } from './time.ts';
 import { umamiClient, umamiConfigured, type UmamiClient, type UmamiConfig } from './umami.ts';
 import { emptyYoutube, youtubeClient, youtubeConfigured, type SiteCounter, type YoutubeClient, type YoutubeConfig } from './youtube.ts';
-import { resolveBotFilter, type BotFilterConfig } from './bot-filter.ts';
+import { resolveBotFilter, resolveBotScope, withFilters, type BotFilterConfig } from './bot-filter.ts';
 
 export interface ReportConfig {
   /** Colours and logo (default: neutral blue). */
@@ -90,8 +90,9 @@ export interface StatsKitConfig extends Omit<OverviewOptions, 'timeZone' | 'dash
   /** Time to live of the overview cache (2 minutes by default). */
   cacheTtlMs?: number;
   /**
-   * Bot traffic filter: removes automated traffic from every figure. Enabled by default with no language excluded; each site sets
-   * its own criteria (e.g. `{ languages: ['zh'] }` for a French-only site). Set `{ enabled: false }` to show raw Umami data.
+   * Bot traffic filter: removes automated traffic from every figure (Umami is asked for everything "but" the bots). Enabled by
+   * default with nothing excluded; each site sets its own criteria: browser language prefixes and/or countries (e.g.
+   * `{ languages: ['zh'], countries: ['CN', 'SG'] }` for a French-only site). Set `{ enabled: false }` to show raw Umami data.
    */
   botFilter?: BotFilterConfig;
   /** `fetch` to use (tests, proxy). */
@@ -178,6 +179,13 @@ export function createStatsKit(config: StatsKitConfig): StatsKit {
     return world;
   };
 
+  /** The Umami client without the bots (when criteria are configured), for the calls made outside the overview. */
+  const clean = async (startAt: number, endAt: number, key: string): Promise<UmamiClient | null> => {
+    if (!umami) return null;
+    const scope = await cache.get(`bots:${key}`, 600_000, () => resolveBotScope(umami, resolvedBotFilter, startAt, endAt).catch(() => null));
+    return scope ? withFilters(umami, scope.params) : umami;
+  };
+
   const overview = async (q: RangeQuery = {}): Promise<StatsOverview> => {
     const range = resolveRange(q, tz, now());
     const key = typeof q.from === 'string' ? `r:${range.from}:${range.to}` : `d:${range.days}`;
@@ -191,7 +199,7 @@ export function createStatsKit(config: StatsKitConfig): StatsKit {
     let active: number | null = null;
     if (umami) {
       try {
-        const a = await umami.get<{ visitors?: number; x?: number }>('active');
+        const a = await (await clean(now() - 30 * 86_400_000, now(), 'live') ?? umami).get<{ visitors?: number; x?: number }>('active');
         active = a.visitors ?? a.x ?? 0;
       } catch {
         active = null;
@@ -248,7 +256,8 @@ export function createStatsKit(config: StatsKitConfig): StatsKit {
       }
     }
     // visits and bounces day by day, occurrences of the goals: the charts of these figures
-    const daily = umami ? await dailyVisits(umami, o) : null;
+    const cleanUmami = await clean(Date.parse(o.range.from), Date.parse(o.range.to), `${o.range.from}:${o.range.to}`);
+    const daily = cleanUmami ? await dailyVisits(cleanUmami, o) : null;
     const extra = r.texts ? await r.texts() : null;
     const reportTexts = extra ? createTexts(config.locale ?? 'en', mergeOverrides(config.texts, extra), config.baseTexts) : texts;
     return buildReport({

@@ -99,9 +99,16 @@ function umami(url: URL, init: RequestInit | undefined, now: number): Response {
   const qp = p.get('query') ?? '';
   const langMatch = /^c\.language=(.+)$/.exec(qp);
   const langScale = langMatch ? (DIMENSIONS['language'].find(([x]) => x === langMatch[1])?.[1] ?? 0) as number : 1;
-  const tagged = langMatch ? langScale : qp.includes('utm_source') ? 0.03 : p.get('referrer') ? 0.045 : 1;
+  // Umami filters: `language=neq.a,b` and `country=neq.CN` keep everything but those values; `utmMedium=m` keeps tagged visits only
+  const excluded = (param: string, dim: string) => {
+    const v = /^neq\.(.+)$/.exec(p.get(param) ?? '');
+    return v ? v[1].split(',').reduce((n, x) => n + ((DIMENSIONS[dim].find(([k]) => k === x)?.[1] as number | undefined) ?? 0), 0) : 0;
+  };
+  const kept = (1 - excluded('language', 'language')) * (1 - excluded('country', 'country'));
+  const tagged = (langMatch ? langScale : qp.includes('utm_source') ? 0.03 : p.get('referrer') ? 0.045 : p.get('utmMedium') ? 0.02 : 1) * kept;
   const t = totals(from, to, tagged);
   switch (m[2]) {
+    case 'values': return json((DIMENSIONS[p.get('type') ?? ''] ?? []).map(([value, w]) => ({ value, count: Math.round(t.visitors * w) })));
     case 'stats': return json(t);
     case 'active': return json({ visitors: 2 + Math.floor(noise(Math.floor(now / 60_000)) * 5) });
     case 'pageviews': {
@@ -117,10 +124,12 @@ function umami(url: URL, init: RequestInit | undefined, now: number): Response {
       if (type === 'url') return json({ error: 'type' }, 400);
       const weights = type === 'path' || type === 'entry' || type === 'exit' ? PATHS.map(([x, w], i) => [x, type === 'path' ? w : w * (type === 'entry' ? 0.56 : 0.5) * (1 + (i % 3) * 0.1)] as [string, number]) : DIMENSIONS[type];
       if (!weights) return json([]);
+      // a value excluded by an "is not" filter does not appear in its own ranking
+      const gone = new Set((/^neq\.(.+)$/.exec(p.get(type === 'language' ? 'language' : type === 'country' ? 'country' : '') ?? '')?.[1] ?? '').split(',').filter(Boolean));
       // as Umami does: pages and events in views, entry and exit pages in visits, the other dimensions (country, language,
       // device, source…) in distinct visitors, so that a ranking never adds up to more visitors than the period had
       const base = type === 'path' || type === 'event' ? t.pageviews : type === 'entry' || type === 'exit' ? t.visits : t.visitors;
-      return json(weights.map(([x, w]) => ({ x, y: Math.round(base * w) })).filter((r) => r.y > 0).sort((a, b) => b.y - a.y).slice(0, limit));
+      return json(weights.filter(([x]) => !gone.has(x)).map(([x, w]) => ({ x, y: Math.round(base * w) })).filter((r) => r.y > 0).sort((a, b) => b.y - a.y).slice(0, limit));
     }
     case 'metrics/expanded': {
       const type = p.get('type') ?? 'path';

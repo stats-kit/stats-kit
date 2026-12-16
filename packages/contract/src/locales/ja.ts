@@ -205,6 +205,7 @@ export const ja: Texts = {
     botFilterRemoved: '{n} 件の訪問を除外',
     botFilterRemovedViews: '{n} 件のページビューを除外',
     botLanguages: 'ブラウザの言語：{langs}',
+    botCountries: '国：{countries}',
     botFilterOff: 'ボットフィルターは無効です',
     botFilterNone: 'ボットトラフィックは検出されませんでした',
   },
@@ -494,6 +495,7 @@ export const ja: Texts = {
   searchDevices: { DESKTOP: 'パソコン', MOBILE: 'スマートフォン', TABLET: 'タブレット' } as Record<string, string>,
   /** Umami acquisition channels. */
   channels: {
+    paidAds: '有料広告', googleBusiness: 'Google ビジネス プロフィール',
     direct: '直接アクセス', organicSearch: '検索エンジン', paidSearch: '検索広告', organicSocial: 'SNS',
     paidSocial: 'SNS広告', referral: '他サイトからのリンク', email: 'メール', display: 'ディスプレイ広告', affiliate: 'アフィリエイト',
     sms: 'SMS', organicShopping: 'ショッピング', paidShopping: 'ショッピング広告', organicVideo: '動画', paidVideo: '動画広告',

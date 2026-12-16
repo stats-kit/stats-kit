@@ -205,6 +205,7 @@ export const it: Texts = {
     botFilterRemoved: '{n} visite rimosse',
     botFilterRemovedViews: '{n} pagine viste rimosse',
     botLanguages: 'Lingua del browser: {langs}',
+    botCountries: 'Paese: {countries}',
     botFilterOff: 'Filtro bot disattivato',
     botFilterNone: 'Nessun traffico bot rilevato',
   },
@@ -491,6 +492,7 @@ export const it: Texts = {
   devices: { desktop: 'Computer', laptop: 'Portatile', mobile: 'Cellulare', tablet: 'Tablet', console: 'Console', smarttv: 'TV' },
   searchDevices: { DESKTOP: 'Computer', MOBILE: 'Cellulare', TABLET: 'Tablet' },
   channels: {
+    paidAds: 'Annunci a pagamento', googleBusiness: 'Scheda Google',
     direct: 'Diretto', organicSearch: 'Motori di ricerca', paidSearch: 'Ricerca a pagamento', organicSocial: 'Social network',
     paidSocial: 'Social a pagamento', referral: 'Siti di provenienza', email: 'Email', display: 'Display', affiliate: 'Affiliazioni',
     sms: 'SMS', organicShopping: 'Shopping', paidShopping: 'Shopping a pagamento', organicVideo: 'Video', paidVideo: 'Video a pagamento',

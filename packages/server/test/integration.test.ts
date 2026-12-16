@@ -152,6 +152,50 @@ describe('overview', () => {
     expect(filtered.botFilter!.removedPrevious).not.toBeNull();
     expect(filtered.botFilter!.removedPrevious!.visits).toBeGreaterThan(0);
   });
+  it('bot filter: every figure is asked to Umami without the bots (countries too), what was removed is raw minus clean', async () => {
+    const range = resolveRange({ days: 30 }, 'Europe/Paris', NOW);
+    const texts = createTexts('en');
+    const seen: string[] = [];
+    const spy = tweak((url) => (seen.push(url), null));
+    const raw = await buildOverview(umamiClient(umamiCfg, fake), range, opts, NOW);
+    const o = await buildOverview(umamiClient(umamiCfg, spy), range, opts, NOW, { botFilter: { enabled: true, languages: ['zh'], countries: ['CN', 'SG'] }, texts });
+    const calls = seen.filter((u) => /\/websites\/[^/]+\/(stats|metrics|pageviews|sessions|active|events)/.test(u));
+    // all the calls of the overview carry both filters, except the two raw totals (current and previous period) that measure what is removed
+    expect(calls.filter((u) => !u.includes('language=neq.zh-CN') || !u.includes('country=neq.CN%2CSG'))).toHaveLength(2);
+    expect(o.botFilter!.active).toBe(true);
+    expect(o.botFilter!.criteria).toEqual(['Browser language: zh-CN', 'Country: CN, SG']);
+    expect(o.totals.visits).toBe(raw.totals.visits - o.botFilter!.removed.visits);
+    expect(o.totals.visits).toBeLessThan(raw.totals.visits);
+    expect(o.previous!.visits).toBe(raw.previous!.visits - o.botFilter!.removedPrevious!.visits);
+    // countries and languages rankings no longer list the bots
+    expect(o.breakdowns.countries.some((c) => c.key === 'CN' || c.key === 'SG')).toBe(false);
+    expect(o.breakdowns.languages.some((l) => l.key === 'zh-CN')).toBe(false);
+    expect(o.breakdowns.countries.some((c) => c.key === 'FR')).toBe(true);
+    // the series are asked without the bots too (the fake service rounds each slot)
+    expect(Math.abs(o.series.pageviews.reduce((a, b) => a + b, 0) - o.totals.pageviews)).toBeLessThan(40);
+  });
+  it('bot filter: a country alone is enough; nothing recorded from the listed languages or countries: no filter', async () => {
+    const range = resolveRange({ days: 30 }, 'Europe/Paris', NOW);
+    const texts = createTexts('en');
+    const o = await buildOverview(umamiClient(umamiCfg, fake), range, opts, NOW, { botFilter: { enabled: true, languages: [], countries: ['DE'] }, texts });
+    expect(o.botFilter!.criteria).toEqual(['Country: DE']);
+    const none = await buildOverview(umamiClient(umamiCfg, fake), range, opts, NOW, { botFilter: { enabled: true, languages: ['ko'] }, texts });
+    expect(none.botFilter).toBeNull();
+  });
+  it('channel rules: Google Business Profile visits Umami files under paid ads are shown under their own channel', async () => {
+    const range = resolveRange({ days: 30 }, 'Europe/Paris', NOW);
+    const f = tweak((url) => {
+      const u = new URL(url);
+      if (u.searchParams.get('type') !== 'channel') return null;
+      return new Response(JSON.stringify(u.searchParams.get('utmMedium') === 'fiche,gbp' ? [{ x: 'paidAds', y: 28 }] : [{ x: 'direct', y: 591 }, { x: 'paidAds', y: 28 }, { x: 'organicSearch', y: 54 }]));
+    });
+    const rule = { from: 'paidAds', to: 'googleBusiness', utmMediums: ['fiche', 'gbp'] };
+    const o = await buildOverview(umamiClient(umamiCfg, f), range, { ...opts, channelRules: [rule] }, NOW);
+    expect(o.breakdowns.channels.map((c) => [c.key, c.value])).toEqual([['direct', 591], ['organicSearch', 54], ['googleBusiness', 28]]);
+    const unchanged = await buildOverview(umamiClient(umamiCfg, f), range, opts, NOW);
+    expect(unchanged.breakdowns.channels.map((c) => c.key)).toContain('paidAds');
+    expect(createTexts('fr').channels['googleBusiness']).toBe('Fiche Google');
+  });
   it('bot filter: without texts, criteria use raw language codes', async () => {
     const range = resolveRange({ days: 30 }, 'Europe/Paris', NOW);
     const o = await buildOverview(umamiClient(umamiCfg, fake), range, opts, NOW, { botFilter: { enabled: true, languages: ['zh'] } });

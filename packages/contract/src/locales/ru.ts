@@ -205,6 +205,7 @@ export const ru: Texts = {
     botFilterRemoved: '{n} посещений удалено',
     botFilterRemovedViews: '{n} просмотров страниц удалено',
     botLanguages: 'Язык браузера: {langs}',
+    botCountries: 'Страна: {countries}',
     botFilterOff: 'Фильтр ботов отключён',
     botFilterNone: 'Трафик ботов не обнаружен',
   },
@@ -494,6 +495,7 @@ export const ru: Texts = {
   searchDevices: { DESKTOP: 'Компьютер', MOBILE: 'Телефон', TABLET: 'Планшет' },
   /** Umami acquisition channels. */
   channels: {
+    paidAds: 'Платная реклама', googleBusiness: 'Профиль компании Google',
     direct: 'Прямые заходы', organicSearch: 'Поисковые системы', paidSearch: 'Платный поиск', organicSocial: 'Социальные сети',
     paidSocial: 'Платные соцсети', referral: 'Сайты-источники', email: 'Эл. почта', display: 'Медийная реклама', affiliate: 'Партнёры',
     sms: 'SMS', organicShopping: 'Покупки', paidShopping: 'Платные покупки', organicVideo: 'Видео', paidVideo: 'Платное видео',
