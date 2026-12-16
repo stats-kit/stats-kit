@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.23
+
+Automatic release.
+
+- Bot filter through Umami "is not" filters (languages and countries), channel rules for Google Business Profile links (#25)
+
 ## 0.2.22
 
 Automatic release.
