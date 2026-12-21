@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.24
+
+Automatic release.
+
+- chore(deps-dev): bump the npm-minor-and-patch group with 9 updates (#26)
+
 ## 0.2.23
 
 Automatic release.
