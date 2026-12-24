@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.25
+
+Automatic release.
+
+- chore(deps-dev): bump domutils from 4.0.2 to 4.1.2 (#27)
+
 ## 0.2.24
 
 Automatic release.
