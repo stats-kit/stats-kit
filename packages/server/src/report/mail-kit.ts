@@ -225,11 +225,11 @@ export function mailKit(C: Palette, texts: Texts) {
     return `<div ${ts('14px/1.4', 700, color, C.font, rule ? `margin-top:4px;padding-top:10px;border-top:1px solid ${C.line}` : '', [tone === 'warn' ? 'sk-wi' : '', rule ? 'sk-bd' : ''].filter(Boolean).join(' '))}>${tone === 'ok' ? '✓' : '!'} ${esc(title)}</div>${lines.length ? bullets(lines) : ''}`;
   };
 
-  const note = (text: string) => `<tr><td class="sk-px" ${ts('13px/1.5', 400, C.muted, C.font, `padding:0 24px 16px;font-family:${C.font}`)}>${esc(text)}</td></tr>`;
+  const note = (text: string) => `<tr><td ${ts('13px/1.5', 400, C.muted, C.font, `padding:0 24px 16px;font-family:${C.font}`, 'sk-px')}>${esc(text)}</td></tr>`;
   /** Highlighted site data (requests to handle…), in amber: `sk-warn` / `sk-wi` in dark mode. */
   const callout = (html: string) => `<tr><td class="sk-px" style="padding:0 24px 16px"><table ${T} class="sk-warn" bgcolor="${C.warnSoft}" style="background:${C.warnSoft};border-radius:12px"><tr><td ${ts('14px/1.5', 400, C.warnInk, C.font, `padding:14px 16px;font-family:${C.font}`, 'sk-wi')}>${html}</td></tr></table></td></tr>`;
-  const paragraph = (text: string) => `<tr><td class="sk-px" ${ts('15px/1.6', 400, C.ink, C.font, `padding:0 24px 16px;font-family:${C.font}`)}>${escLines(text)}</td></tr>`;
-  const footer = (text: string) => `<tr><td align="center" class="sk-px" ${ts('12px/1.6', 400, C.muted, C.font, `padding:14px 24px 0;font-family:${C.font}`)}>${escLines(text)}</td></tr>`;
+  const paragraph = (text: string) => `<tr><td ${ts('15px/1.6', 400, C.ink, C.font, `padding:0 24px 16px;font-family:${C.font}`, 'sk-px')}>${escLines(text)}</td></tr>`;
+  const footer = (text: string) => `<tr><td align="center" ${ts('12px/1.6', 400, C.muted, C.font, `padding:14px 24px 0;font-family:${C.font}`, 'sk-px')}>${escLines(text)}</td></tr>`;
   /** Link to a page of the administration, at the end of a block. */
   const link = (url: string, label: string) => `<div style="font:12px ${C.font};margin-top:10px"><a href="${esc(url)}" class="sk-ac" style="color:${C.accentDeep}">${esc(label)}</a></div>`;
 

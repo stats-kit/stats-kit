@@ -64,6 +64,27 @@ describe('languages of the report (regression: "English 713" for 404 visitors)',
   });
 });
 
+describe('bot filter line of the report (regression: markup shown as text)', () => {
+  it('shows the line as plain muted text, never as escaped markup, and still escapes what comes from the visits', async () => {
+    const o = await overview();
+    const filtered: StatsOverview = { ...o, botFilter: { active: true, criteria: ['language: xx', 'country: <b>ZZ</b> & co'], removed: { visits: 76, pageviews: 90, visitors: 70, bounces: 0, totaltime: 0 } as never, removedPrevious: null } };
+    for (const texts of [en, fr]) {
+      const m = buildReport({ overview: filtered, texts, theme: { brand: '#1d3c9c' }, siteName: 'S', world: null });
+      // no markup of our own left as text
+      expect(m.html).not.toMatch(/&(lt|#60);(span|div|td|table|br)/);
+      expect(m.html).not.toMatch(/&(quot|#34);sk-/);
+      // and no tag with two class attributes (the second is ignored: dark mode lost on that text)
+      expect(m.html).not.toMatch(/<[^>]*\sclass="[^"]*"[^>]*\sclass="/);
+      // the line is there, in the muted colour, with the criteria escaped
+      expect(m.html).toMatch(/<td class="sk-mu sk-px"[^>]*>[^<]*76[^<]*\(language: xx; country: &#60;b&#62;ZZ&#60;\/b&#62; &#38; co\)<\/td>/);
+      expect(m.html).not.toContain('<b>ZZ</b>');
+      // the text version carries the same line, unescaped, without markup of ours
+      expect(m.text).toContain('(language: xx; country: <b>ZZ</b> & co)');
+      expect(m.text).not.toContain('sk-mu');
+    }
+  });
+});
+
 describe('sentence of the period, subject, preheader', () => {
   const week = async (visitors: number, before: number | null, countries: Item[]) => {
     const o = await overview();

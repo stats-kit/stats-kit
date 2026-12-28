@@ -278,11 +278,11 @@ internal sealed class MailKit(Palette c, Texts texts)
         return $"<div {Ts("14px/1.4", 700, color, c.Font, rule ? $"margin-top:4px;padding-top:10px;border-top:1px solid {c.Line}" : "", cls)}>{(tone == "ok" ? "✓" : "!")} {Esc(title)}</div>{(lines.Count > 0 ? Bullets(lines) : "")}";
     }
 
-    public string Note(string text) => $"<tr><td class=\"sk-px\" {Ts("13px/1.5", 400, c.Muted, c.Font, $"padding:0 24px 16px;font-family:{c.Font}")}>{Esc(text)}</td></tr>";
+    public string Note(string text) => $"<tr><td {Ts("13px/1.5", 400, c.Muted, c.Font, $"padding:0 24px 16px;font-family:{c.Font}", "sk-px")}>{Esc(text)}</td></tr>";
     /// <summary>Highlighted site data (requests to handle…), in amber: <c>sk-warn</c> / <c>sk-wi</c> in dark mode.</summary>
     public string Callout(string html) => $"<tr><td class=\"sk-px\" style=\"padding:0 24px 16px\"><table {T} class=\"sk-warn\" bgcolor=\"{c.WarnSoft}\" style=\"background:{c.WarnSoft};border-radius:12px\"><tr><td {Ts("14px/1.5", 400, c.WarnInk, c.Font, $"padding:14px 16px;font-family:{c.Font}", "sk-wi")}>{html}</td></tr></table></td></tr>";
-    public string Paragraph(string text) => $"<tr><td class=\"sk-px\" {Ts("15px/1.6", 400, c.Ink, c.Font, $"padding:0 24px 16px;font-family:{c.Font}")}>{EscLines(text)}</td></tr>";
-    public string Footer(string text) => $"<tr><td align=\"center\" class=\"sk-px\" {Ts("12px/1.6", 400, c.Muted, c.Font, $"padding:14px 24px 0;font-family:{c.Font}")}>{EscLines(text)}</td></tr>";
+    public string Paragraph(string text) => $"<tr><td {Ts("15px/1.6", 400, c.Ink, c.Font, $"padding:0 24px 16px;font-family:{c.Font}", "sk-px")}>{EscLines(text)}</td></tr>";
+    public string Footer(string text) => $"<tr><td align=\"center\" {Ts("12px/1.6", 400, c.Muted, c.Font, $"padding:14px 24px 0;font-family:{c.Font}", "sk-px")}>{EscLines(text)}</td></tr>";
 
     /// <summary>Link to a page of the administration, at the end of a block.</summary>
     public string Link(string url, string label) => $"<div style=\"font:12px {c.Font};margin-top:10px\"><a href=\"{Esc(url)}\" class=\"sk-ac\" style=\"color:{c.AccentDeep}\">{Esc(label)}</a></div>";
