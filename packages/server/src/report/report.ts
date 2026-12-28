@@ -222,7 +222,7 @@ export function buildReport(input: ReportInput): ReportMessage {
   const bf = o.botFilter;
   if (bf?.active && bf.removed.visits) {
     const botText = fill((R as Record<string, string>)['botFilterRemoved'] ?? '{n} visits removed (bot traffic)', { n: nf(bf.removed.visits) }) + ` (${bf.criteria.join('; ')})`;
-    rows.push(K.paragraph(muted(botText)));
+    rows.push(K.note(botText));
     text.push(botText, '');
   }
 
