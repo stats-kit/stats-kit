@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.27
+
+Automatic release.
+
+- fix(report): bot filter line shown as text, one class attribute per cell (#29)
+
 ## 0.2.26
 
 Automatic release.
