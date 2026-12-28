@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.26
+
+Automatic release.
+
+- chore(deps-dev): bump ts-json-schema-generator from 2.10.0 to 3.0.0 (#28)
+
 ## 0.2.25
 
 Automatic release.
